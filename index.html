@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BATTLE SHIP 10x10 - Chiến Thuật Hải Quân Online</title>
+  <title>BATTLE SHIP 10x10 - Chiến Thuật Hải Quân Online P2P</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS (WebRTC) CDN cho kết nối P2P Realtime qua Internet -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --navy-deep: #040b14;
-      --navy-panel: #0a1628;
+      --navy-deep: #070d14;
+      --navy-panel: #0d1824;
       --navy-border: #1b3a5c;
       --cyan-glow: #00f0ff;
       --emerald-glow: #00ff9d;
@@ -32,9 +34,9 @@
       min-height: 100vh;
       overflow-x: hidden;
       background-image:
-        radial-gradient(circle at 20% 20%, rgba(0, 240, 255, 0.06) 0%, transparent 45%),
-        radial-gradient(circle at 80% 80%, rgba(0, 255, 157, 0.05) 0%, transparent 45%),
-        linear-gradient(180deg, #040b14 0%, #071426 50%, #040b14 100%);
+        radial-gradient(circle at 18% 20%, rgba(0, 240, 255, 0.07) 0%, transparent 45%),
+        radial-gradient(circle at 82% 80%, rgba(0, 255, 157, 0.05) 0%, transparent 45%),
+        linear-gradient(180deg, #070d14 0%, #0b1624 50%, #070d14 100%);
     }
 
     .font-tactical {
@@ -48,7 +50,7 @@
       pointer-events: none;
       z-index: 0;
       overflow: hidden;
-      opacity: 0.22;
+      opacity: 0.2;
     }
     .sonar-ring {
       position: absolute;
@@ -77,7 +79,7 @@
 
     /* Tactical Panel */
     .naval-panel {
-      background: linear-gradient(145deg, rgba(12, 26, 46, 0.92), rgba(7, 17, 31, 0.96));
+      background: linear-gradient(145deg, rgba(13, 24, 36, 0.94), rgba(7, 13, 20, 0.97));
       border: 1px solid rgba(0, 240, 255, 0.22);
       box-shadow: 0 10px 35px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       backdrop-filter: blur(10px);
@@ -162,12 +164,12 @@
       font-size: 0.72rem;
       font-weight: 700;
       color: #5eead4;
-      opacity: 0.75;
+      opacity: 0.8;
     }
 
     .grid-cell {
       position: relative;
-      background: rgba(6, 24, 44, 0.85);
+      background: rgba(8, 26, 46, 0.88);
       border: 1px solid rgba(0, 240, 255, 0.18);
       border-radius: 4px;
       cursor: pointer;
@@ -192,11 +194,11 @@
       pointer-events: none;
     }
     .enemy-grid.can-shoot .grid-cell:not(.shot):hover::before {
-      width: 70%;
+      width: 72%;
       height: 1.5px;
     }
     .enemy-grid.can-shoot .grid-cell:not(.shot):hover::after {
-      height: 70%;
+      height: 72%;
       width: 1.5px;
     }
 
@@ -204,15 +206,15 @@
     .grid-cell.ship-cell {
       background: linear-gradient(135deg, #2b4c7e, #1a3254);
       border-color: #60a5fa;
-      box-shadow: inset 0 0 8px rgba(96, 165, 250, 0.4);
+      box-shadow: inset 0 0 8px rgba(96, 165, 250, 0.45);
     }
     .grid-cell.ship-cell::after {
       content: '';
-      width: 42%;
-      height: 42%;
+      width: 40%;
+      height: 40%;
       border-radius: 50%;
       background: rgba(147, 197, 253, 0.35);
-      border: 1px solid rgba(191, 219, 254, 0.5);
+      border: 1px solid rgba(191, 219, 254, 0.55);
     }
 
     /* Placement preview */
@@ -222,9 +224,9 @@
       box-shadow: inset 0 0 10px rgba(0, 255, 157, 0.5);
     }
     .grid-cell.preview-invalid {
-      background: rgba(255, 59, 92, 0.38) !important;
+      background: rgba(255, 59, 92, 0.4) !important;
       border-color: #ff3b5c !important;
-      box-shadow: inset 0 0 10px rgba(255, 59, 92, 0.5);
+      box-shadow: inset 0 0 10px rgba(255, 59, 92, 0.55);
     }
 
     /* Miss marker */
@@ -237,44 +239,45 @@
       height: 34%;
       border-radius: 50%;
       background: #7dd3fc;
-      box-shadow: 0 0 8px rgba(125, 211, 252, 0.7);
+      box-shadow: 0 0 8px rgba(125, 211, 252, 0.75);
       animation: splashPop 0.35s ease-out;
     }
     .grid-cell.miss::before {
       content: '';
       position: absolute;
-      width: 75%;
-      height: 75%;
+      width: 78%;
+      height: 78%;
       border-radius: 50%;
-      border: 1.5px solid rgba(125, 211, 252, 0.45);
+      border: 1.5px solid rgba(125, 211, 252, 0.5);
       animation: rippleOut 0.6s ease-out forwards;
     }
 
     /* Hit marker */
     .grid-cell.hit {
-      background: radial-gradient(circle, rgba(255, 94, 58, 0.65), rgba(153, 27, 27, 0.85));
+      background: radial-gradient(circle, rgba(255, 107, 53, 0.78), rgba(153, 27, 27, 0.88));
       border-color: #ff4d6d;
       cursor: default;
     }
     .grid-cell.hit .marker-hit {
-      width: 65%;
-      height: 65%;
+      width: 66%;
+      height: 66%;
       position: relative;
+      z-index: 2;
       animation: explodePop 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
     }
 
     /* Sunk ship cell */
     .grid-cell.sunk {
-      background: radial-gradient(circle, rgba(185, 28, 28, 0.9), rgba(69, 10, 10, 0.96)) !important;
+      background: radial-gradient(circle, rgba(185, 28, 28, 0.92), rgba(69, 10, 10, 0.98)) !important;
       border-color: #ff2a55 !important;
-      box-shadow: inset 0 0 12px rgba(255, 42, 85, 0.75);
+      box-shadow: inset 0 0 12px rgba(255, 42, 85, 0.8);
     }
 
     /* Last shot highlight */
     .grid-cell.last-shot {
       outline: 2px solid #ffb800;
       outline-offset: -2px;
-      z-index: 2;
+      z-index: 3;
     }
 
     @keyframes splashPop {
@@ -284,7 +287,7 @@
     }
     @keyframes rippleOut {
       0% { transform: scale(0.3); opacity: 0.9; }
-      100% { transform: scale(1.4); opacity: 0; }
+      100% { transform: scale(1.45); opacity: 0; }
     }
     @keyframes explodePop {
       0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
@@ -305,7 +308,7 @@
 
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: rgba(4, 11, 20, 0.6); }
+    ::-webkit-scrollbar-track { background: rgba(7, 13, 20, 0.6); }
     ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.3); border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(0, 240, 255, 0.55); }
   </style>
@@ -340,15 +343,16 @@
             <h1 class="font-tactical text-base sm:text-xl font-bold tracking-wider text-white leading-tight">
               BATTLE SHIP <span class="text-cyan-400">10x10</span>
             </h1>
-            <p class="text-[11px] text-cyan-300/75 hidden sm:block">CHIẾN THUẬT HẢI QUÂN THỜI GIAN THỰC</p>
+            <p class="text-[11px] text-cyan-300/75 hidden sm:block">CHIẾN THUẬT HẢI QUÂN ONLINE P2P (WEBRTC)</p>
           </div>
         </div>
 
         <div class="flex items-center gap-2">
-          <!-- Room Badge (visible in game) -->
-          <div id="headerRoomBadge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-cyan-500/35 text-xs font-tactical">
-            <span class="text-slate-400">PHÒNG:</span>
-            <span id="headerRoomCode" class="text-cyan-300 font-bold tracking-widest">------</span>
+          <!-- Connection Status Pill (visible in online game) -->
+          <div id="headerConnBadge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-emerald-500/40 text-xs font-tactical">
+            <span id="headerConnDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="headerConnText" class="text-emerald-300 hidden md:inline">Đã kết nối Realtime</span>
+            <span id="headerRoomCode" class="text-cyan-300 font-bold tracking-widest ml-1">------</span>
             <button id="btnHeaderCopy" title="Sao chép mã phòng" class="ml-1 text-cyan-400 hover:text-white transition">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="9" y="9" width="13" height="13" rx="2"/>
@@ -383,10 +387,10 @@
           <div>
             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-tactical font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-400/30 mb-2">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              HỆ THỐNG RADAR ĐÃ SẴN SÀNG
+              KẾT NỐI TRỰC TIẾP P2P QUA INTERNET
             </span>
             <h2 class="font-tactical text-2xl sm:text-3xl font-bold text-white">SẢNH CHỈ HUY HẠM ĐỘI</h2>
-            <p class="text-xs sm:text-sm text-slate-300 mt-1">Nhập tên Đô Đốc của bạn và chọn chế độ tác chiến.</p>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">Chơi 2 người khác mạng / khác thiết bị hoặc đấu ngay với AI thông minh.</p>
           </div>
 
           <!-- Player Name Input -->
@@ -399,7 +403,7 @@
           <!-- Mode Tabs -->
           <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950/80 border border-cyan-500/20">
             <button id="tabOnline" class="btn-tactical py-2.5 rounded-lg text-xs sm:text-sm bg-cyan-500/25 text-cyan-200 border border-cyan-400/50">
-              🌐 Chơi Online 2 Người
+              🌐 Online 2 Người (P2P)
             </button>
             <button id="tabAI" class="btn-tactical py-2.5 rounded-lg text-xs sm:text-sm text-slate-400 hover:text-white border border-transparent">
               🤖 Chơi Với Máy (AI)
@@ -410,20 +414,20 @@
           <div id="panelOnline" class="flex flex-col gap-4">
             <!-- Rule Selection -->
             <div class="p-3.5 rounded-xl bg-slate-900/75 border border-cyan-500/20">
-              <div class="text-xs font-tactical uppercase text-cyan-300 mb-2">Luật Chơi Khi Tạo Phòng</div>
+              <div class="text-xs font-tactical uppercase text-cyan-300 mb-2">Luật Chơi Khi Tạo Phòng (Chủ Phòng Chọn)</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-950/70 border border-cyan-500/25 cursor-pointer hover:border-cyan-400 transition">
-                  <input type="radio" name="gameRule" value="alternating" checked class="accent-cyan-400 w-4 h-4">
-                  <div>
-                    <div class="text-xs font-bold text-white">Luân phiên từng lượt</div>
-                    <div class="text-[11px] text-slate-400">Mỗi người bắn 1 phát/lượt</div>
-                  </div>
-                </label>
-                <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-950/70 border border-cyan-500/25 cursor-pointer hover:border-cyan-400 transition">
-                  <input type="radio" name="gameRule" value="streak" class="accent-emerald-400 w-4 h-4">
+                  <input type="radio" name="gameRule" value="streak" checked class="accent-emerald-400 w-4 h-4">
                   <div>
                     <div class="text-xs font-bold text-white">Bắn tiếp khi trúng</div>
                     <div class="text-[11px] text-slate-400">Trúng tàu được bắn tiếp</div>
+                  </div>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-950/70 border border-cyan-500/25 cursor-pointer hover:border-cyan-400 transition">
+                  <input type="radio" name="gameRule" value="alternating" class="accent-cyan-400 w-4 h-4">
+                  <div>
+                    <div class="text-xs font-bold text-white">Luân phiên từng lượt</div>
+                    <div class="text-[11px] text-slate-400">Mỗi người bắn 1 phát/lượt</div>
                   </div>
                 </label>
               </div>
@@ -431,12 +435,12 @@
 
             <!-- Create Room Button -->
             <button id="btnCreateRoom" class="btn-tactical btn-emerald w-full py-3.5 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2">
-              <span>⚓ TẠO PHÒNG MỚI</span>
+              <span>⚓ TẠO PHÒNG MỚI (HOST)</span>
             </button>
 
             <div class="flex items-center gap-3">
               <div class="h-px flex-1 bg-cyan-500/20"></div>
-              <span class="text-[11px] font-tactical text-slate-400 uppercase">Hoặc tham gia bằng mã</span>
+              <span class="text-[11px] font-tactical text-slate-400 uppercase">Hoặc vào phòng bằng mã</span>
               <div class="h-px flex-1 bg-cyan-500/20"></div>
             </div>
 
@@ -449,9 +453,10 @@
               </button>
             </div>
 
-            <div id="firebaseStatusNote" class="text-[11px] text-slate-400 flex items-center gap-1.5">
-              <span id="fbStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-              <span id="fbStatusText">Đang kết nối máy chủ thời gian thực...</span>
+            <!-- P2P Status Bar -->
+            <div id="p2pLobbyStatus" class="text-[11px] text-slate-300 flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-950/60 border border-cyan-500/15">
+              <span id="p2pStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="p2pStatusText">Sẵn sàng kết nối P2P (WebRTC + Google STUN)</span>
             </div>
           </div>
 
@@ -466,12 +471,12 @@
               </p>
               <div class="grid grid-cols-2 gap-2 pt-1">
                 <label class="flex items-center gap-2 p-2.5 rounded-lg bg-slate-950/70 border border-cyan-500/25 cursor-pointer">
-                  <input type="radio" name="aiRule" value="alternating" checked class="accent-cyan-400">
-                  <span class="text-xs font-semibold text-white">Luân phiên lượt</span>
+                  <input type="radio" name="aiRule" value="streak" checked class="accent-emerald-400">
+                  <span class="text-xs font-semibold text-white">Bắn tiếp khi trúng</span>
                 </label>
                 <label class="flex items-center gap-2 p-2.5 rounded-lg bg-slate-950/70 border border-cyan-500/25 cursor-pointer">
-                  <input type="radio" name="aiRule" value="streak" class="accent-emerald-400">
-                  <span class="text-xs font-semibold text-white">Bắn tiếp khi trúng</span>
+                  <input type="radio" name="aiRule" value="alternating" class="accent-cyan-400">
+                  <span class="text-xs font-semibold text-white">Luân phiên lượt</span>
                 </label>
               </div>
             </div>
@@ -481,30 +486,38 @@
           </div>
         </div>
 
-        <!-- Right Column: Public Waiting Rooms -->
-        <div class="lg:col-span-5 naval-panel rounded-2xl p-5 sm:p-6 flex flex-col">
-          <div class="flex items-center justify-between mb-3">
+        <!-- Right Column: P2P Guide & Fleet Info -->
+        <div class="lg:col-span-5 naval-panel rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
             <div>
-              <h3 class="font-tactical text-base font-bold text-cyan-300">PHÒNG ĐANG CHỜ</h3>
-              <p class="text-[11px] text-slate-400">Cập nhật tự động thời gian thực</p>
+              <h3 class="font-tactical text-base font-bold text-cyan-300">HƯỚNG DẪN CHƠI ONLINE</h3>
+              <p class="text-[11px] text-slate-400">Không cần cài đặt, hoạt động cả trên Tab Ẩn Danh & 4G/Wi-Fi</p>
             </div>
-            <span id="publicRoomCount" class="px-2.5 py-0.5 rounded-full text-xs font-tactical font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">0</span>
+
+            <div class="space-y-2.5 text-xs text-slate-300">
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-cyan-500/20 flex gap-2.5">
+                <span class="font-tactical font-bold text-emerald-400">01</span>
+                <div><strong class="text-white">Người 1 (Host):</strong> Bấm <em>Tạo Phòng Mới</em>, sau đó sao chép <strong>Mã Phòng</strong> hoặc <strong>Link Mời</strong> gửi cho bạn bè.</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-cyan-500/20 flex gap-2.5">
+                <span class="font-tactical font-bold text-cyan-400">02</span>
+                <div><strong class="text-white">Người 2 (Guest):</strong> Mở link mời hoặc nhập mã 6 ký tự và bấm <em>Vào Phòng</em> để kết nối trực tiếp.</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-cyan-500/20 flex gap-2.5">
+                <span class="font-tactical font-bold text-amber-400">03</span>
+                <div><strong class="text-white">Chống Gian Lận:</strong> Vị trí tàu chỉ lưu cục bộ trên máy mỗi người, không bao giờ gửi sang máy địch trước khi kết thúc trận.</div>
+              </div>
+            </div>
           </div>
 
-          <div id="publicRoomsList" class="flex-1 overflow-y-auto max-h-[340px] space-y-2.5 pr-1">
-            <div class="text-center py-10 text-slate-500 text-xs">
-              Đang quét tín hiệu radar tìm phòng trống...
-            </div>
-          </div>
-
-          <div class="mt-4 pt-3 border-t border-cyan-500/20 text-[11px] text-slate-400 space-y-1">
-            <div class="font-tactical text-cyan-300/90 font-semibold">HẠM ĐỘI TIÊU CHUẨN 10x10:</div>
+          <div class="pt-3 border-t border-cyan-500/20 text-[11px] text-slate-400 space-y-2">
+            <div class="font-tactical text-cyan-300/90 font-semibold">HẠM ĐỘI TIÊU CHUẨN 10x10 (5 TÀU):</div>
             <div class="flex flex-wrap gap-1.5">
-              <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700">Sân Bay (5)</span>
-              <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700">Thiết Giáp (4)</span>
-              <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700">Tuần Dương (3)</span>
-              <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700">Tàu Ngầm (3)</span>
-              <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700">Khu Trục (2)</span>
+              <span class="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-200">Tàu Sân Bay (5)</span>
+              <span class="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-200">Thiết Giáp (4)</span>
+              <span class="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-200">Tuần Dương (3)</span>
+              <span class="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-200">Tàu Ngầm (3)</span>
+              <span class="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-200">Khu Trục (2)</span>
             </div>
           </div>
         </div>
@@ -519,20 +532,27 @@
           <span class="text-3xl">📡</span>
         </div>
         <div>
-          <h2 class="font-tactical text-2xl font-bold text-white">ĐANG CHỜ ĐỐI THỦ...</h2>
-          <p class="text-xs sm:text-sm text-slate-300 mt-1">Gửi mã phòng bên dưới cho bạn bè để bắt đầu trận chiến.</p>
+          <h2 id="waitingTitle" class="font-tactical text-2xl font-bold text-white">ĐANG CHỜ ĐỐI THỦ...</h2>
+          <p id="waitingSub" class="text-xs sm:text-sm text-slate-300 mt-1">Gửi mã phòng hoặc link mời bên dưới cho bạn bè để kết nối ngay.</p>
         </div>
 
-        <div class="p-4 rounded-xl bg-slate-950/90 border border-cyan-400/40">
-          <div class="text-[11px] font-tactical text-cyan-400 uppercase mb-1">MÃ PHÒNG CỦA BẠN</div>
-          <div id="waitingRoomCode" class="font-tactical text-4xl font-bold tracking-[0.28em] text-white select-all">------</div>
-          <button id="btnWaitingCopy" class="mt-3 btn-tactical btn-cyan px-4 py-2 rounded-lg text-xs inline-flex items-center gap-1.5">
-            📋 SAO CHÉP MÃ PHÒNG
-          </button>
+        <div class="p-4 rounded-xl bg-slate-950/90 border border-cyan-400/40 space-y-3">
+          <div>
+            <div class="text-[11px] font-tactical text-cyan-400 uppercase mb-1">MÃ PHÒNG CỦA BẠN</div>
+            <div id="waitingRoomCode" class="font-tactical text-4xl font-bold tracking-[0.28em] text-white select-all">------</div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <button id="btnWaitingCopyCode" class="btn-tactical btn-cyan px-3 py-2.5 rounded-lg text-xs inline-flex items-center justify-center gap-1.5">
+              📋 Sao Chép Mã
+            </button>
+            <button id="btnWaitingCopyLink" class="btn-tactical btn-emerald px-3 py-2.5 rounded-lg text-xs inline-flex items-center justify-center gap-1.5">
+              🔗 Sao Chép Link Mời
+            </button>
+          </div>
         </div>
 
         <div class="text-xs text-slate-400">
-          Luật chơi: <span id="waitingRuleText" class="text-cyan-300 font-semibold">Luân phiên từng lượt</span>
+          Luật chơi: <span id="waitingRuleText" class="text-cyan-300 font-semibold">Bắn tiếp khi trúng</span>
         </div>
 
         <button id="btnCancelWaiting" class="btn-tactical btn-ghost w-full py-2.5 rounded-xl text-xs">
@@ -547,7 +567,9 @@
       <div class="naval-panel rounded-xl px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-tactical text-lg sm:text-xl font-bold text-cyan-300">GIAI ĐOẠN TRIỂN KHAI HẠM ĐỘI</h2>
-          <p class="text-xs text-slate-300">Chọn tàu bên trái và nhấn lên lưới 10x10 để bố trí. Nhấn phím <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-cyan-300 font-mono">R</kbd> để xoay tàu.</p>
+          <p class="text-xs text-slate-300">
+            Nhấn lên lưới 10x10 để đặt tàu • Nhấn phím <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-cyan-300 font-mono">R</kbd> hoặc <strong>Chuột phải</strong> để xoay • Nhấn vào tàu đã đặt để nhấc lên đặt lại.
+          </p>
         </div>
         <div id="placementOpponentStatus" class="px-3 py-1.5 rounded-lg bg-slate-900/90 border border-amber-500/40 text-xs font-tactical text-amber-300 flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
@@ -577,7 +599,7 @@
               🎲 Ngẫu Nhiên
             </button>
             <button id="btnResetShips" class="btn-tactical btn-ghost py-2.5 rounded-xl text-xs text-rose-300 border-rose-500/30">
-              🗑️ Đặt Lại
+              🗑️ Xóa Hết
             </button>
           </div>
 
@@ -611,21 +633,21 @@
           </div>
         </div>
         <div class="flex items-center gap-2 text-xs font-tactical">
-          <span id="combatRuleBadge" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-cyan-500/30 text-cyan-300">Luân phiên</span>
+          <span id="combatRuleBadge" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-cyan-500/30 text-cyan-300">Bắn tiếp khi trúng</span>
           <button id="btnSurrender" class="btn-tactical btn-danger px-3 py-1.5 rounded-lg text-xs">🏳️ Đầu Hàng</button>
         </div>
       </div>
 
       <!-- Main Dual Boards -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- Enemy Board (Primary Target on Mobile First) -->
+        <!-- Enemy Board (First on Mobile, Right on PC) -->
         <div class="lg:col-span-6 lg:order-2 naval-panel rounded-2xl p-3.5 sm:p-4 flex flex-col items-center">
           <div class="w-full max-w-[420px] flex items-center justify-between mb-2.5">
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
               <h3 class="font-tactical text-sm sm:text-base font-bold text-rose-300">VÙNG BIỂN ĐỊCH</h3>
             </div>
-            <span id="enemyNameLabel" class="text-xs font-semibold text-slate-300 truncate max-w-[150px]">Đối thủ</span>
+            <span id="enemyNameLabel" class="text-xs font-semibold text-slate-300 truncate max-w-[160px]">Đối thủ</span>
           </div>
           <div id="enemyGrid" class="board-wrapper enemy-grid"></div>
           <!-- Enemy Fleet HUD -->
@@ -639,7 +661,7 @@
               <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
               <h3 class="font-tactical text-sm sm:text-base font-bold text-cyan-300">HẠM ĐỘI CỦA BẠN</h3>
             </div>
-            <span id="myNameLabel" class="text-xs font-semibold text-slate-300 truncate max-w-[150px]">Bạn</span>
+            <span id="myNameLabel" class="text-xs font-semibold text-slate-300 truncate max-w-[160px]">Bạn</span>
           </div>
           <div id="myGrid" class="board-wrapper"></div>
           <!-- My Fleet HUD -->
@@ -647,33 +669,40 @@
         </div>
       </div>
 
-      <!-- Bottom Row: Battle Log & Quick Chat -->
+      <!-- Bottom Row: Battle Log & Chat -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <!-- Battle Log -->
-        <div class="lg:col-span-7 naval-panel rounded-2xl p-4 flex flex-col">
+        <div class="lg:col-span-6 naval-panel rounded-2xl p-4 flex flex-col">
           <h4 class="font-tactical text-xs font-bold text-cyan-300 uppercase mb-2 flex items-center gap-1.5">
             <span>📜</span> NHẬT KÝ CHIẾN ĐẤU THỜI GIAN THỰC
           </h4>
-          <div id="battleLogList" class="h-32 overflow-y-auto space-y-1.5 text-xs pr-1">
+          <div id="battleLogList" class="h-36 overflow-y-auto space-y-1.5 text-xs pr-1">
             <div class="text-slate-500">Trận chiến đã bắt đầu! Chờ lệnh khai hỏa...</div>
           </div>
         </div>
 
-        <!-- Quick Chat / Emotes -->
-        <div class="lg:col-span-5 naval-panel rounded-2xl p-4 flex flex-col">
+        <!-- Quick Chat & Direct Message -->
+        <div class="lg:col-span-6 naval-panel rounded-2xl p-4 flex flex-col">
           <h4 class="font-tactical text-xs font-bold text-cyan-300 uppercase mb-2 flex items-center gap-1.5">
-            <span>💬</span> LIÊN LẠC NHANH (QUICK CHAT)
+            <span>💬</span> LIÊN LẠC TRỰC TIẾP (CHAT REALTIME)
           </h4>
           <div id="chatMessages" class="h-20 overflow-y-auto space-y-1 text-xs mb-2 pr-1">
-            <div class="text-slate-500 italic">Gửi tín hiệu nhanh cho đối thủ...</div>
+            <div class="text-slate-500 italic">Gửi tin nhắn hoặc tín hiệu nhanh cho đối thủ...</div>
           </div>
-          <div id="quickChatButtons" class="flex flex-wrap gap-1.5">
+          <!-- Quick Chat Buttons -->
+          <div class="flex flex-wrap gap-1.5 mb-2">
             <button data-msg="Chào Đô Đốc! Chúc may mắn! ⚓" class="quick-chat-btn px-2 py-1 rounded-lg bg-slate-900 hover:bg-cyan-500/20 border border-cyan-500/30 text-[11px] text-cyan-200 transition">Chào! ⚓</button>
             <button data-msg="Phát bắn đỉnh đấy! 🔥" class="quick-chat-btn px-2 py-1 rounded-lg bg-slate-900 hover:bg-cyan-500/20 border border-cyan-500/30 text-[11px] text-cyan-200 transition">Bắn đỉnh! 🔥</button>
             <button data-msg="Trượt rồi nhé! 😂" class="quick-chat-btn px-2 py-1 rounded-lg bg-slate-900 hover:bg-cyan-500/20 border border-cyan-500/30 text-[11px] text-cyan-200 transition">Trượt rồi! 😂</button>
             <button data-msg="Đừng hòng thoát! 🎯" class="quick-chat-btn px-2 py-1 rounded-lg bg-slate-900 hover:bg-cyan-500/20 border border-cyan-500/30 text-[11px] text-cyan-200 transition">Khóa mục tiêu! 🎯</button>
             <button data-msg="GG! Trận đấu hay lắm! 🤝" class="quick-chat-btn px-2 py-1 rounded-lg bg-slate-900 hover:bg-cyan-500/20 border border-cyan-500/30 text-[11px] text-cyan-200 transition">GG! 🤝</button>
           </div>
+          <!-- Direct Chat Input -->
+          <form id="chatForm" class="flex gap-2">
+            <input id="chatInput" type="text" maxlength="100" placeholder="Nhập tin nhắn..." autocomplete="off"
+              class="flex-1 px-3 py-1.5 rounded-lg bg-slate-950/85 border border-cyan-500/30 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+            <button type="submit" class="btn-tactical btn-cyan px-3.5 py-1.5 rounded-lg text-xs">Gửi</button>
+          </form>
         </div>
       </div>
     </main>
@@ -736,24 +765,27 @@
 
   </div>
 
-  <!-- Main Game & Firebase Module Script -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
-      onSnapshot, collection
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+  <!-- Main Game & PeerJS Script -->
+  <script>
     // =========================================================================
     // 1. CONSTANTS & SHIP DEFINITIONS
     // =========================================================================
     const GRID_SIZE = 10;
     const COLS = ['A','B','C','D','E','F','G','H','I','J'];
+    const PEER_PREFIX = 'BS10-PRO-';
+    const PEER_CONFIG = {
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ]
+      }
+    };
+
     const SHIPS_CONFIG = [
       { id: 'carrier',    name: 'Tàu Sân Bay',    size: 5 },
       { id: 'battleship', name: 'Thiết Giáp Hạm', size: 4 },
-      { id: 'cruiser',    name: 'Tàu Tuần Dương', size: 3 },
+      { id: 'cruiser',    name: 'Tuần Dương Hạm', size: 3 },
       { id: 'submarine',  name: 'Tàu Ngầm',       size: 3 },
       { id: 'destroyer',  name: 'Tàu Khu Trục',   size: 2 }
     ];
@@ -800,11 +832,25 @@
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(1150, this.ctx.currentTime);
+        osc.frequency.setValueAtTime(1180, this.ctx.currentTime);
         gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0008, this.ctx.currentTime + 0.9);
+        gain.gain.exponentialRampToValueAtTime(0.0008, this.ctx.currentTime + 0.85);
         osc.connect(gain); gain.connect(this.ctx.destination);
-        osc.start(); osc.stop(this.ctx.currentTime + 0.9);
+        osc.start(); osc.stop(this.ctx.currentTime + 0.85);
+      }
+      playCannon() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(42, this.ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.18);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(); osc.stop(this.ctx.currentTime + 0.18);
       }
       playSplash() {
         if (!this.enabled) return;
@@ -818,8 +864,8 @@
         noise.buffer = buffer;
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(900, this.ctx.currentTime);
-        filter.frequency.exponentialRampToValueAtTime(280, this.ctx.currentTime + 0.35);
+        filter.frequency.setValueAtTime(920, this.ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(260, this.ctx.currentTime + 0.35);
         const gain = this.ctx.createGain();
         gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.35);
@@ -840,23 +886,36 @@
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'lowpass';
         filter.frequency.setValueAtTime(big ? 420 : 620, this.ctx.currentTime);
-        filter.frequency.exponentialRampToValueAtTime(55, this.ctx.currentTime + duration);
+        filter.frequency.exponentialRampToValueAtTime(50, this.ctx.currentTime + duration);
         const gain = this.ctx.createGain();
         gain.gain.setValueAtTime(big ? 0.45 : 0.3, this.ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
         noise.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
         noise.start();
 
-        // Sub bass punch
         const osc = this.ctx.createOscillator();
         const oGain = this.ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(big ? 110 : 140, this.ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(28, this.ctx.currentTime + duration);
+        osc.frequency.setValueAtTime(big ? 115 : 145, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(26, this.ctx.currentTime + duration);
         oGain.gain.setValueAtTime(big ? 0.35 : 0.22, this.ctx.currentTime);
         oGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
         osc.connect(oGain); oGain.connect(this.ctx.destination);
         osc.start(); osc.stop(this.ctx.currentTime + duration);
+      }
+      playSunkHorn() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(165, this.ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(110, this.ctx.currentTime + 0.75);
+        gain.gain.setValueAtTime(0.14, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.8);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(); osc.stop(this.ctx.currentTime + 0.8);
       }
       playFanfare(win = true) {
         if (!this.enabled) return;
@@ -879,93 +938,51 @@
     const audio = new NavalAudio();
 
     // =========================================================================
-    // 3. FIREBASE INITIALIZATION (STRICT RULES)
-    // =========================================================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'battleship-10x10-default';
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let fbReady = false;
-    let unsubPublicRooms = null;
-    let unsubCurrentRoom = null;
-
-    async function initFirebase() {
-      try {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          throw new Error('Không tìm thấy cấu hình máy chủ.');
-        }
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
-
-        // RULE 3: Auth FIRST before any Firestore query
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          const cred = await signInWithCustomToken(auth, __initial_auth_token);
-          currentUser = cred.user;
-        } else {
-          const cred = await signInAnonymously(auth);
-          currentUser = cred.user;
-        }
-
-        fbReady = true;
-        updateFbStatus(true, 'Đã kết nối máy chủ thời gian thực');
-        listenPublicRooms();
-      } catch (err) {
-        console.warn('Firebase init error:', err);
-        fbReady = false;
-        updateFbStatus(false, 'Chế độ Online tạm thời ngoại tuyến (Bạn vẫn có thể chơi với AI)');
-        document.getElementById('publicRoomsList').innerHTML =
-          '<div class="text-center py-8 text-slate-500 text-xs">Chưa kết nối máy chủ Online.<br>Hãy thử chế độ Chơi Với Máy (AI)!</div>';
-      }
-    }
-
-    function updateFbStatus(ok, text) {
-      const dot = document.getElementById('fbStatusDot');
-      const lbl = document.getElementById('fbStatusText');
-      dot.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-400' : 'bg-rose-500'}`;
-      lbl.textContent = text;
-    }
-
-    function getRoomsCollectionRef() {
-      // RULE 1: Strict Path /artifacts/{appId}/public/data/{collectionName}
-      return collection(db, 'artifacts', appId, 'public', 'data', 'battleship_rooms');
-    }
-    function getRoomDocRef(code) {
-      return doc(db, 'artifacts', appId, 'public', 'data', 'battleship_rooms', code);
-    }
-
-    // =========================================================================
-    // 4. APPLICATION STATE
+    // 3. APPLICATION STATE (ANTI-CHEAT: ONLY OWN SHIPS STORED LOCALLY)
     // =========================================================================
     const state = {
-      mode: 'online', // 'online' | 'ai'
+      mode: 'online',        // 'online' | 'ai'
+      phase: 'lobby',        // 'lobby' | 'waiting' | 'placing' | 'playing' | 'finished'
       playerName: 'Đô Đốc ' + Math.floor(100 + Math.random() * 899),
+      oppName: 'Đối thủ',
       roomCode: null,
-      myRole: 'p1', // 'p1' | 'p2'
-      rule: 'alternating', // 'alternating' | 'streak'
-      roomData: null,
+      isHost: true,
+      rule: 'streak',        // 'streak' | 'alternating'
+
+      // PeerJS P2P objects
+      peer: null,
+      conn: null,
+      awaitingShotReply: false,
 
       // Placement state
       selectedShipId: SHIPS_CONFIG[0].id,
-      orientation: 'H', // 'H' | 'V'
-      myShips: [], // [{ id, name, size, cells: [{r,c}], orientation }]
-      isReady: false,
+      orientation: 'H',
+      lastHoverCoord: null,
+      myShips: [],           // [{ id, name, size, orientation, cells: [{r,c}] }]
+      myReady: false,
+      oppReady: false,
+
+      // Combat state
+      isMyTurn: true,
+      myShots: [],           // [{ r, c, hit, sunkName }] (shots I fired at enemy)
+      enemyShots: [],        // [{ r, c, hit, sunkName }] (shots enemy fired at me)
+      enemySunkShips: [],    // Ships confirmed sunk by enemy (revealed)
+      enemyRevealedShips: [],// Full enemy fleet revealed only at game over
+      battleLog: [],
+      winner: null,          // 'me' | 'opp'
+      winReason: null,       // 'destroyed' | 'surrender' | 'disconnect'
+      myRematch: false,
+      oppRematch: false,
 
       // AI state
       aiShips: [],
       aiShotsFired: new Set(),
       aiTargetQueue: [],
-      aiBusy: false,
-
-      // Combat tracking
-      lastShotCount: 0,
-      lastChatCount: 0,
-      summaryShown: false
+      aiBusy: false
     };
 
     // =========================================================================
-    // 5. UI HELPERS (TOAST, CONFIRM, COPY, VIEWS)
+    // 4. UI HELPERS (TOAST, CONFIRM, CLIPBOARD, VIEWS)
     // =========================================================================
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
@@ -983,10 +1000,10 @@
         el.style.opacity = '0';
         el.style.transform = 'translateX(16px)';
         setTimeout(() => el.remove(), 300);
-      }, 3200);
+      }, 3400);
     }
 
-    function copyTextToClipboard(text) {
+    function copyTextToClipboard(text, successMsg) {
       const ta = document.createElement('textarea');
       ta.value = text;
       ta.style.position = 'fixed';
@@ -995,11 +1012,21 @@
       ta.select();
       try {
         document.execCommand('copy');
-        showToast(`Đã sao chép mã phòng: ${text}`, 'success');
+        showToast(successMsg || `Đã sao chép: ${text}`, 'success');
       } catch {
-        showToast('Không thể sao chép tự động, hãy chọn mã thủ công.', 'warn');
+        showToast('Không thể sao chép tự động, hãy chọn thủ công.', 'warn');
       }
       document.body.removeChild(ta);
+    }
+
+    function getInviteLink(code) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', code);
+        return url.toString();
+      } catch {
+        return code;
+      }
     }
 
     let confirmCallback = null;
@@ -1027,12 +1054,23 @@
 
       const inGame = viewId !== 'viewLobby';
       document.getElementById('btnHeaderLeave').classList.toggle('hidden', !inGame);
-      const showRoomBadge = inGame && state.mode === 'online' && state.roomCode;
-      document.getElementById('headerRoomBadge').classList.toggle('hidden', !showRoomBadge);
-      document.getElementById('headerRoomBadge').classList.toggle('flex', showRoomBadge);
-      if (showRoomBadge) {
+
+      const showConnBadge = inGame && state.mode === 'online' && state.roomCode;
+      document.getElementById('headerConnBadge').classList.toggle('hidden', !showConnBadge);
+      document.getElementById('headerConnBadge').classList.toggle('flex', showConnBadge);
+      if (showConnBadge) {
         document.getElementById('headerRoomCode').textContent = state.roomCode;
       }
+    }
+
+    function setHeaderConnStatus(statusText, colorClass) {
+      document.getElementById('headerConnText').textContent = statusText;
+      document.getElementById('headerConnDot').className = `w-2 h-2 rounded-full ${colorClass}`;
+    }
+
+    function setLobbyP2PStatus(text, colorClass) {
+      document.getElementById('p2pStatusText').textContent = text;
+      document.getElementById('p2pStatusDot').className = `w-2 h-2 rounded-full ${colorClass}`;
     }
 
     function triggerScreenShake() {
@@ -1042,23 +1080,286 @@
       root.classList.add('shake-screen');
     }
 
+    function getPlayerName() {
+      const val = document.getElementById('inputPlayerName').value.trim();
+      state.playerName = val || state.playerName;
+      return state.playerName;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 5. PEERJS (WEBRTC) ONLINE NETWORKING
+    // =========================================================================
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function destroyPeer() {
+      if (state.conn) {
+        try { state.conn.close(); } catch {}
+        state.conn = null;
+      }
+      if (state.peer) {
+        try { state.peer.destroy(); } catch {}
+        state.peer = null;
+      }
+    }
+
+    function sendPeerMsg(payload) {
+      if (state.conn && state.conn.open) {
+        state.conn.send(payload);
+      }
+    }
+
+    function createOnlineRoom() {
+      if (typeof Peer === 'undefined') {
+        showToast('Không tải được thư viện PeerJS. Kiểm tra kết nối mạng!', 'error');
+        return;
+      }
+      destroyPeer();
+      state.mode = 'online';
+      state.isHost = true;
+      state.playerName = getPlayerName();
+      state.rule = document.querySelector('input[name="gameRule"]:checked').value;
+      const code = generateRoomCode();
+      state.roomCode = code;
+
+      setLobbyP2PStatus('Đang kết nối máy chủ P2P...', 'bg-amber-400 animate-pulse');
+      document.getElementById('btnCreateRoom').disabled = true;
+
+      try {
+        const peer = new Peer(PEER_PREFIX + code, PEER_CONFIG);
+        state.peer = peer;
+
+        peer.on('open', () => {
+          document.getElementById('btnCreateRoom').disabled = false;
+          setLobbyP2PStatus('Sẵn sàng kết nối P2P (WebRTC + Google STUN)', 'bg-emerald-400');
+          state.phase = 'waiting';
+          document.getElementById('waitingRoomCode').textContent = code;
+          document.getElementById('waitingRuleText').textContent =
+            state.rule === 'streak' ? 'Bắn tiếp khi trúng' : 'Luân phiên từng lượt';
+          setHeaderConnStatus('Đang chờ đối thủ...', 'bg-amber-400 animate-pulse');
+          switchView('viewWaiting');
+          audio.playSonar();
+        });
+
+        peer.on('connection', (conn) => {
+          if (state.conn && state.conn.open) {
+            conn.close();
+            return;
+          }
+          state.conn = conn;
+          setupConnectionHandlers(conn);
+        });
+
+        peer.on('error', (err) => {
+          document.getElementById('btnCreateRoom').disabled = false;
+          console.error('PeerJS Host error:', err);
+          if (err.type === 'unavailable-id') {
+            showToast('Mã phòng bị trùng, đang tạo mã mới...', 'warn');
+            createOnlineRoom();
+          } else {
+            setLobbyP2PStatus('Lỗi kết nối P2P: ' + err.type, 'bg-rose-500');
+            showToast('Không thể kết nối máy chủ P2P. Vui lòng thử lại!', 'error');
+          }
+        });
+      } catch (e) {
+        document.getElementById('btnCreateRoom').disabled = false;
+        showToast('Lỗi khởi tạo PeerJS.', 'error');
+      }
+    }
+
+    function joinOnlineRoom(rawCode) {
+      if (typeof Peer === 'undefined') {
+        showToast('Không tải được thư viện PeerJS. Kiểm tra kết nối mạng!', 'error');
+        return;
+      }
+      const code = rawCode.trim().toUpperCase();
+      if (code.length !== 6) {
+        showToast('Mã phòng phải gồm đúng 6 ký tự!', 'warn');
+        return;
+      }
+
+      destroyPeer();
+      state.mode = 'online';
+      state.isHost = false;
+      state.playerName = getPlayerName();
+      state.roomCode = code;
+
+      setLobbyP2PStatus(`Đang kết nối tới phòng ${code}...`, 'bg-amber-400 animate-pulse');
+      document.getElementById('btnJoinRoom').disabled = true;
+
+      try {
+        const peer = new Peer(PEER_CONFIG);
+        state.peer = peer;
+
+        peer.on('open', () => {
+          const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+          state.conn = conn;
+          setupConnectionHandlers(conn);
+
+          // Timeout fallback if host doesn't respond
+          setTimeout(() => {
+            if (state.phase === 'lobby' && (!state.conn || !state.conn.open)) {
+              document.getElementById('btnJoinRoom').disabled = false;
+              setLobbyP2PStatus('Không tìm thấy phòng hoặc quá thời gian chờ.', 'bg-rose-500');
+              showToast(`Không thể kết nối tới phòng ${code}. Kiểm tra lại mã phòng!`, 'error');
+              destroyPeer();
+            }
+          }, 10000);
+        });
+
+        peer.on('error', (err) => {
+          document.getElementById('btnJoinRoom').disabled = false;
+          console.error('PeerJS Guest error:', err);
+          setLobbyP2PStatus('Lỗi kết nối: ' + err.type, 'bg-rose-500');
+          showToast('Không tìm thấy phòng hoặc lỗi mạng P2P!', 'error');
+          destroyPeer();
+        });
+      } catch (e) {
+        document.getElementById('btnJoinRoom').disabled = false;
+        showToast('Lỗi khởi tạo kết nối P2P.', 'error');
+      }
+    }
+
+    function setupConnectionHandlers(conn) {
+      conn.on('open', () => {
+        document.getElementById('btnJoinRoom').disabled = false;
+        setHeaderConnStatus('Đã kết nối Realtime', 'bg-emerald-400 animate-pulse');
+        showToast('Đã kết nối Realtime với đối thủ!', 'success');
+
+        // Exchange HELLO (Host sends rule)
+        sendPeerMsg({
+          type: 'HELLO',
+          name: state.playerName,
+          rule: state.isHost ? state.rule : null
+        });
+
+        startPlacementPhase();
+      });
+
+      conn.on('data', (msg) => {
+        handlePeerMessage(msg);
+      });
+
+      conn.on('close', () => {
+        handleOpponentDisconnect();
+      });
+
+      conn.on('error', (err) => {
+        console.error('Connection error:', err);
+        handleOpponentDisconnect();
+      });
+    }
+
+    function handleOpponentDisconnect() {
+      if (state.phase === 'lobby') return;
+      setHeaderConnStatus('Đối thủ đã thoát', 'bg-rose-500');
+      showToast('Đối thủ đã ngắt kết nối!', 'error');
+
+      if (state.phase === 'playing') {
+        finishGame('me', 'disconnect');
+      } else if (state.phase === 'placing') {
+        document.getElementById('placementOpponentText').textContent = 'Đối thủ đã thoát phòng!';
+        document.getElementById('placementOpponentStatus').className =
+          'px-3 py-1.5 rounded-lg bg-rose-950/90 border border-rose-500/50 text-xs font-tactical text-rose-300 flex items-center gap-2';
+      }
+    }
+
+    function handlePeerMessage(msg) {
+      if (!msg || !msg.type) return;
+
+      switch (msg.type) {
+        case 'HELLO':
+          state.oppName = msg.name || 'Đối thủ';
+          if (!state.isHost && msg.rule) {
+            state.rule = msg.rule;
+          }
+          document.getElementById('enemyNameLabel').textContent = state.oppName;
+          updatePlacementOppBadge();
+          break;
+
+        case 'READY':
+          state.oppReady = true;
+          updatePlacementOppBadge();
+          showToast(`${state.oppName} đã sẵn sàng chiến đấu!`, 'info');
+          if (state.myReady && state.oppReady) {
+            startCombatPhase();
+          }
+          break;
+
+        case 'SHOT':
+          // Anti-cheat: Defender evaluates hit/miss/sunk locally!
+          handleIncomingEnemyShot(msg.r, msg.c);
+          break;
+
+        case 'SHOT_RESULT':
+          state.awaitingShotReply = false;
+          handleMyShotResult(msg);
+          break;
+
+        case 'REVEAL_SHIPS':
+          if (Array.isArray(msg.ships)) {
+            state.enemyRevealedShips = msg.ships;
+            renderCombatUI();
+          }
+          break;
+
+        case 'CHAT':
+          appendChatLine(msg.name || state.oppName, msg.text, false);
+          audio.playClick();
+          break;
+
+        case 'SURRENDER':
+          if (Array.isArray(msg.remainingShips)) {
+            state.enemyRevealedShips = msg.remainingShips;
+          }
+          // Send my ships back so surrenderer can see them too
+          sendPeerMsg({ type: 'REVEAL_SHIPS', ships: state.myShips });
+          finishGame('me', 'surrender');
+          break;
+
+        case 'REMATCH_REQ':
+          state.oppRematch = true;
+          updateRematchUI();
+          if (state.myRematch && state.oppRematch) {
+            sendPeerMsg({ type: 'REMATCH_START' });
+            resetAndStartRematch();
+          }
+          break;
+
+        case 'REMATCH_START':
+          resetAndStartRematch();
+          break;
+      }
+    }
+
     // =========================================================================
     // 6. BOARD RENDERING HELPERS
     // =========================================================================
-    function buildEmptyBoardDOM(containerEl, onCellClick, onCellHover, onCellLeave) {
+    function buildEmptyBoardDOM(containerEl, onCellClick, onCellHover, onCellLeave, onCellRightClick) {
       containerEl.innerHTML = '';
-      // Top-left corner
       const corner = document.createElement('div');
       corner.className = 'coord-label';
       containerEl.appendChild(corner);
-      // Column headers A-J
+
       for (let c = 0; c < GRID_SIZE; c++) {
         const lbl = document.createElement('div');
         lbl.className = 'coord-label';
         lbl.textContent = COLS[c];
         containerEl.appendChild(lbl);
       }
-      // Rows 1-10
+
       for (let r = 0; r < GRID_SIZE; r++) {
         const rLbl = document.createElement('div');
         rLbl.className = 'coord-label';
@@ -1073,6 +1374,12 @@
           if (onCellClick) cell.addEventListener('click', () => onCellClick(r, c));
           if (onCellHover) cell.addEventListener('mouseenter', () => onCellHover(r, c));
           if (onCellLeave) cell.addEventListener('mouseleave', () => onCellLeave());
+          if (onCellRightClick) {
+            cell.addEventListener('contextmenu', (e) => {
+              e.preventDefault();
+              onCellRightClick(r, c);
+            });
+          }
           containerEl.appendChild(cell);
         }
       }
@@ -1089,7 +1396,7 @@
     }
 
     // =========================================================================
-    // 7. SHIP PLACEMENT LOGIC
+    // 7. SHIP PLACEMENT PHASE
     // =========================================================================
     function getShipCells(r, c, size, orientation) {
       const cells = [];
@@ -1143,11 +1450,16 @@
       return fleet;
     }
 
-    function initPlacementView() {
+    function startPlacementPhase() {
+      state.phase = 'placing';
       state.myShips = [];
-      state.isReady = false;
+      state.myReady = false;
+      state.oppReady = (state.mode === 'ai');
       state.selectedShipId = SHIPS_CONFIG[0].id;
       state.orientation = 'H';
+      state.lastHoverCoord = null;
+
+      document.getElementById('modalGameOver').classList.add('hidden');
       document.getElementById('btnReadyCombat').disabled = true;
       document.getElementById('btnReadyCombat').textContent = '⚔️ SẴN SÀNG CHIẾN ĐẤU';
 
@@ -1156,29 +1468,46 @@
         gridEl,
         handlePlacementClick,
         handlePlacementHover,
-        clearPlacementPreview
+        clearPlacementPreview,
+        (r, c) => {
+          if (state.myReady) return;
+          audio.playClick();
+          state.orientation = state.orientation === 'H' ? 'V' : 'H';
+          renderPlacementUI();
+          handlePlacementHover(r, c);
+        }
       );
+
+      updatePlacementOppBadge();
       renderPlacementUI();
       switchView('viewPlacement');
       audio.playSonar();
     }
 
+    function updatePlacementOppBadge() {
+      const badge = document.getElementById('placementOpponentStatus');
+      const txt = document.getElementById('placementOpponentText');
+      if (state.oppReady) {
+        txt.textContent = `${state.oppName} ĐÃ SẴN SÀNG!`;
+        badge.className = 'px-3 py-1.5 rounded-lg bg-emerald-950/90 border border-emerald-400/50 text-xs font-tactical text-emerald-300 flex items-center gap-2';
+      } else {
+        txt.textContent = `${state.oppName} đang xếp tàu...`;
+        badge.className = 'px-3 py-1.5 rounded-lg bg-slate-900/90 border border-amber-500/40 text-xs font-tactical text-amber-300 flex items-center gap-2';
+      }
+    }
+
     function renderPlacementUI() {
-      // Orientation badge
       document.getElementById('orientationBadge').textContent =
         state.orientation === 'H' ? 'Hướng: NGANG ➔' : 'Hướng: DỌC ⬇';
-
-      // Placed count
       document.getElementById('placedCountText').textContent = `${state.myShips.length} / ${SHIPS_CONFIG.length} tàu`;
 
-      // Ship dock list
       const dock = document.getElementById('shipDockList');
       dock.innerHTML = '';
       SHIPS_CONFIG.forEach(cfg => {
         const placed = state.myShips.find(s => s.id === cfg.id);
         const isSelected = state.selectedShipId === cfg.id;
         const btn = document.createElement('button');
-        btn.disabled = state.isReady;
+        btn.disabled = state.myReady;
         btn.className = `w-full p-2.5 rounded-xl border flex items-center justify-between transition text-left ${
           isSelected
             ? 'bg-cyan-500/20 border-cyan-400 shadow-lg shadow-cyan-500/15'
@@ -1204,7 +1533,6 @@
         dock.appendChild(btn);
       });
 
-      // Update grid cells
       const gridEl = document.getElementById('placementGrid');
       gridEl.querySelectorAll('.grid-cell').forEach(c => c.classList.remove('ship-cell'));
       state.myShips.forEach(ship => {
@@ -1214,16 +1542,15 @@
         });
       });
 
-      // Ready button
       const allPlaced = state.myShips.length === SHIPS_CONFIG.length;
-      const btnReady = document.getElementById('btnReadyCombat');
-      btnReady.disabled = !allPlaced || state.isReady;
-      document.getElementById('btnRotateShip').disabled = state.isReady;
-      document.getElementById('btnRandomShips').disabled = state.isReady;
-      document.getElementById('btnResetShips').disabled = state.isReady;
+      document.getElementById('btnReadyCombat').disabled = !allPlaced || state.myReady;
+      document.getElementById('btnRotateShip').disabled = state.myReady;
+      document.getElementById('btnRandomShips').disabled = state.myReady;
+      document.getElementById('btnResetShips').disabled = state.myReady;
     }
 
     function clearPlacementPreview() {
+      state.lastHoverCoord = null;
       document.getElementById('placementGrid')
         .querySelectorAll('.preview-valid, .preview-invalid')
         .forEach(c => c.classList.remove('preview-valid', 'preview-invalid'));
@@ -1231,7 +1558,8 @@
 
     function handlePlacementHover(r, c) {
       clearPlacementPreview();
-      if (state.isReady || !state.selectedShipId) return;
+      state.lastHoverCoord = { r, c };
+      if (state.myReady || !state.selectedShipId) return;
       const cfg = SHIPS_CONFIG.find(s => s.id === state.selectedShipId);
       if (!cfg) return;
       const valid = canPlaceShip(state.myShips, cfg.id, r, c, cfg.size, state.orientation);
@@ -1246,7 +1574,21 @@
     }
 
     function handlePlacementClick(r, c) {
-      if (state.isReady || !state.selectedShipId) return;
+      if (state.myReady) return;
+
+      // Feature: Click on an already placed ship to pick it up and reposition
+      const existingShip = state.myShips.find(s => s.cells.some(pt => pt.r === r && pt.c === c));
+      if (existingShip && (!state.selectedShipId || state.selectedShipId === existingShip.id)) {
+        audio.playClick();
+        state.myShips = state.myShips.filter(s => s.id !== existingShip.id);
+        state.selectedShipId = existingShip.id;
+        state.orientation = existingShip.orientation;
+        renderPlacementUI();
+        handlePlacementHover(r, c);
+        return;
+      }
+
+      if (!state.selectedShipId) return;
       const cfg = SHIPS_CONFIG.find(s => s.id === state.selectedShipId);
       if (!cfg) return;
       if (!canPlaceShip(state.myShips, cfg.id, r, c, cfg.size, state.orientation)) {
@@ -1254,7 +1596,6 @@
         return;
       }
       audio.playClick();
-      // Remove existing if re-placing
       state.myShips = state.myShips.filter(s => s.id !== cfg.id);
       state.myShips.push({
         id: cfg.id,
@@ -1264,401 +1605,77 @@
         cells: getShipCells(r, c, cfg.size, state.orientation)
       });
 
-      // Auto-select next unplaced ship
       const nextUnplaced = SHIPS_CONFIG.find(s => !state.myShips.some(ms => ms.id === s.id));
       state.selectedShipId = nextUnplaced ? nextUnplaced.id : null;
       clearPlacementPreview();
       renderPlacementUI();
     }
 
-    // Placement Buttons & Keyboard Shortcut R
-    document.getElementById('btnRotateShip').addEventListener('click', () => {
-      audio.playClick();
-      state.orientation = state.orientation === 'H' ? 'V' : 'H';
-      renderPlacementUI();
-    });
-    window.addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() === 'r' && !document.getElementById('viewPlacement').classList.contains('hidden') && !state.isReady) {
-        audio.playClick();
-        state.orientation = state.orientation === 'H' ? 'V' : 'H';
-        renderPlacementUI();
-      }
-    });
-    document.getElementById('btnRandomShips').addEventListener('click', () => {
-      audio.playClick();
-      state.myShips = generateRandomFleet();
-      state.selectedShipId = null;
-      clearPlacementPreview();
-      renderPlacementUI();
-    });
-    document.getElementById('btnResetShips').addEventListener('click', () => {
-      audio.playClick();
-      state.myShips = [];
-      state.selectedShipId = SHIPS_CONFIG[0].id;
-      clearPlacementPreview();
-      renderPlacementUI();
-    });
+    // =========================================================================
+    // 8. COMBAT PHASE (ANTI-CHEAT P2P & AI)
+    // =========================================================================
+    function startCombatPhase() {
+      state.phase = 'playing';
+      state.isMyTurn = state.mode === 'ai' ? true : state.isHost;
+      state.awaitingShotReply = false;
+      state.myShots = [];
+      state.enemyShots = [];
+      state.enemySunkShips = [];
+      state.enemyRevealedShips = [];
+      state.battleLog = [];
+      state.winner = null;
+      state.winReason = null;
+      state.myRematch = false;
+      state.oppRematch = false;
 
-    document.getElementById('btnReadyCombat').addEventListener('click', async () => {
-      if (state.myShips.length < SHIPS_CONFIG.length) return;
+      buildEmptyBoardDOM(document.getElementById('myGrid'), null, null, null, null);
+      buildEmptyBoardDOM(document.getElementById('enemyGrid'), handleEnemyCellClick, null, null, null);
+
+      document.getElementById('battleLogList').innerHTML =
+        '<div class="text-slate-500">Trận chiến đã bắt đầu! Chờ lệnh khai hỏa...</div>';
+      document.getElementById('chatMessages').innerHTML =
+        '<div class="text-slate-500 italic">Gửi tin nhắn hoặc tín hiệu nhanh cho đối thủ...</div>';
+
+      switchView('viewCombat');
+      renderCombatUI();
       audio.playSonar();
-      state.isReady = true;
-      document.getElementById('btnReadyCombat').textContent = '⏳ ĐANG CHỜ ĐỐI THỦ SẴN SÀNG...';
-      renderPlacementUI();
-
-      if (state.mode === 'ai') {
-        startAICombat();
-      } else {
-        await submitOnlineReady();
-      }
-    });
-
-    // =========================================================================
-    // 8. ONLINE MULTIPLAYER (FIREBASE FIRESTORE)
-    // =========================================================================
-    function generateRoomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-      return code;
     }
 
-    function listenPublicRooms() {
-      if (!fbReady || !currentUser) return;
-      if (unsubPublicRooms) unsubPublicRooms();
-
-      // RULE 2: Simple collection() query without complex orderBy/where
-      unsubPublicRooms = onSnapshot(
-        getRoomsCollectionRef(),
-        (snapshot) => {
-          const now = Date.now();
-          const rooms = [];
-          snapshot.forEach(docSnap => {
-            const d = docSnap.data();
-            // Filter waiting rooms created within last 2 hours in JS memory
-            if (d.status === 'waiting' && d.p1 && !d.p2 && (now - (d.createdAt || 0) < 7200000)) {
-              rooms.push(d);
-            }
-          });
-          rooms.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          renderPublicRooms(rooms);
-        },
-        (error) => {
-          console.error('Public rooms listener error:', error);
-        }
-      );
+    function computeMyFleetStatus() {
+      const hitSet = new Set(state.enemyShots.filter(s => s.hit).map(s => `${s.r},${s.c}`));
+      return state.myShips.map(ship => ({
+        ...ship,
+        sunk: ship.cells.every(pt => hitSet.has(`${pt.r},${pt.c}`))
+      }));
     }
 
-    function renderPublicRooms(rooms) {
-      document.getElementById('publicRoomCount').textContent = rooms.length;
-      const listEl = document.getElementById('publicRoomsList');
-      if (rooms.length === 0) {
-        listEl.innerHTML = `
-          <div class="text-center py-10 text-slate-500 text-xs">
-            Hiện chưa có phòng công khai nào đang chờ.<br>Hãy bấm <span class="text-emerald-400 font-semibold">Tạo Phòng Mới</span>!
-          </div>`;
-        return;
-      }
-      listEl.innerHTML = '';
-      rooms.forEach(rm => {
-        const item = document.createElement('div');
-        item.className = 'p-3 rounded-xl bg-slate-900/85 border border-cyan-500/25 hover:border-cyan-400/60 transition flex items-center justify-between gap-2';
-        item.innerHTML = `
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="font-tactical font-bold text-cyan-300 tracking-widest text-sm">${rm.code}</span>
-              <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">${rm.rule === 'streak' ? 'Bắn tiếp' : 'Luân phiên'}</span>
-            </div>
-            <div class="text-xs text-slate-300 truncate mt-0.5">Chủ phòng: <span class="text-white font-medium">${escapeHtml(rm.p1.name)}</span></div>
-          </div>
-          <button class="btn-tactical btn-cyan px-3 py-1.5 rounded-lg text-xs shrink-0">Tham Gia</button>
-        `;
-        item.querySelector('button').addEventListener('click', () => joinOnlineRoom(rm.code));
-        listEl.appendChild(item);
+    function computeEnemyFleetHUDStatus() {
+      return SHIPS_CONFIG.map(cfg => {
+        const isSunk = state.enemySunkShips.some(s => s.id === cfg.id);
+        return { ...cfg, sunk: isSunk };
       });
     }
 
-    async function createOnlineRoom() {
-      if (!fbReady || !currentUser) {
-        showToast('Chưa kết nối máy chủ Online. Hãy thử chế độ AI!', 'error');
-        return;
-      }
-      const name = getPlayerName();
-      const rule = document.querySelector('input[name="gameRule"]:checked').value;
-      const code = generateRoomCode();
-
-      const roomPayload = {
-        code,
-        rule,
-        status: 'waiting',
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-        turn: 'p1',
-        winner: null,
-        winReason: null,
-        p1: {
-          uid: currentUser.uid,
-          name,
-          ready: false,
-          ships: '[]',
-          rematch: false
-        },
-        p2: null,
-        shots: [],
-        chat: []
-      };
-
-      try {
-        await setDoc(getRoomDocRef(code), roomPayload);
-        state.mode = 'online';
-        state.roomCode = code;
-        state.myRole = 'p1';
-        state.rule = rule;
-        state.lastShotCount = 0;
-        state.lastChatCount = 0;
-        state.summaryShown = false;
-
-        document.getElementById('waitingRoomCode').textContent = code;
-        document.getElementById('waitingRuleText').textContent =
-          rule === 'streak' ? 'Bắn tiếp khi trúng đạn' : 'Luân phiên từng lượt';
-        switchView('viewWaiting');
-        audio.playSonar();
-        subscribeRoom(code);
-      } catch (err) {
-        console.error(err);
-        showToast('Lỗi tạo phòng, vui lòng thử lại.', 'error');
-      }
-    }
-
-    async function joinOnlineRoom(rawCode) {
-      if (!fbReady || !currentUser) {
-        showToast('Chưa kết nối máy chủ Online.', 'error');
-        return;
-      }
-      const code = rawCode.trim().toUpperCase();
-      if (code.length !== 6) {
-        showToast('Mã phòng phải gồm 6 ký tự!', 'warn');
-        return;
-      }
-      const name = getPlayerName();
-
-      try {
-        const ref = getRoomDocRef(code);
-        const snap = await getDoc(ref);
-        if (!snap.exists()) {
-          showToast('Không tìm thấy phòng với mã này!', 'error');
-          return;
-        }
-        const data = snap.data();
-        if (data.status !== 'waiting' || data.p2) {
-          showToast('Phòng này đã đủ người hoặc đang chiến đấu!', 'warn');
-          return;
-        }
-
-        await updateDoc(ref, {
-          status: 'placing',
-          updatedAt: Date.now(),
-          p2: {
-            uid: currentUser.uid,
-            name,
-            ready: false,
-            ships: '[]',
-            rematch: false
-          }
-        });
-
-        state.mode = 'online';
-        state.roomCode = code;
-        state.myRole = 'p2';
-        state.rule = data.rule || 'alternating';
-        state.lastShotCount = 0;
-        state.lastChatCount = 0;
-        state.summaryShown = false;
-
-        subscribeRoom(code);
-      } catch (err) {
-        console.error(err);
-        showToast('Không thể tham gia phòng. Vui lòng thử lại.', 'error');
-      }
-    }
-
-    function subscribeRoom(code) {
-      if (unsubCurrentRoom) unsubCurrentRoom();
-      unsubCurrentRoom = onSnapshot(
-        getRoomDocRef(code),
-        (docSnap) => {
-          if (!docSnap.exists()) {
-            showToast('Phòng đã bị đóng bởi chủ phòng.', 'warn');
-            leaveGameCleanly(false);
-            return;
-          }
-          const data = docSnap.data();
-          const prevStatus = state.roomData ? state.roomData.status : null;
-          state.roomData = data;
-          state.rule = data.rule || 'alternating';
-
-          // Handle status transitions
-          if (data.status === 'placing') {
-            if (prevStatus !== 'placing') {
-              document.getElementById('modalGameOver').classList.add('hidden');
-              state.summaryShown = false;
-              state.lastShotCount = 0;
-              initPlacementView();
-            }
-            const opp = state.myRole === 'p1' ? data.p2 : data.p1;
-            const oppText = document.getElementById('placementOpponentText');
-            if (opp && opp.ready) {
-              oppText.textContent = `${opp.name} ĐÃ SẴN SÀNG!`;
-              document.getElementById('placementOpponentStatus').className =
-                'px-3 py-1.5 rounded-lg bg-emerald-950/90 border border-emerald-400/50 text-xs font-tactical text-emerald-300 flex items-center gap-2';
-            } else if (opp) {
-              oppText.textContent = `${opp.name} đang xếp tàu...`;
-              document.getElementById('placementOpponentStatus').className =
-                'px-3 py-1.5 rounded-lg bg-slate-900/90 border border-amber-500/40 text-xs font-tactical text-amber-300 flex items-center gap-2';
-            }
-          } else if (data.status === 'playing') {
-            if (prevStatus !== 'playing') {
-              setupCombatBoards();
-              switchView('viewCombat');
-              audio.playSonar();
-            }
-            syncCombatUI(data);
-          } else if (data.status === 'finished') {
-            if (prevStatus !== 'playing' && prevStatus !== 'finished') {
-              setupCombatBoards();
-              switchView('viewCombat');
-            }
-            syncCombatUI(data);
-            if (!state.summaryShown) {
-              state.summaryShown = true;
-              showGameOverModal(data);
-            }
-            updateRematchUI(data);
-          }
-        },
-        (err) => {
-          console.error('Room snapshot error:', err);
-          showToast('Mất kết nối tới phòng chơi.', 'error');
-        }
-      );
-    }
-
-    async function submitOnlineReady() {
-      if (!fbReady || !currentUser || !state.roomCode) return;
-      try {
-        const ref = getRoomDocRef(state.roomCode);
-        const snap = await getDoc(ref);
-        if (!snap.exists()) return;
-        const data = snap.data();
-        const oppRole = state.myRole === 'p1' ? 'p2' : 'p1';
-        const oppReady = data[oppRole] && data[oppRole].ready;
-
-        const updatePayload = {
-          [`${state.myRole}.ready`]: true,
-          [`${state.myRole}.ships`]: JSON.stringify(state.myShips),
-          updatedAt: Date.now()
-        };
-        if (oppReady) {
-          updatePayload.status = 'playing';
-          updatePayload.turn = 'p1';
-        }
-        await updateDoc(ref, updatePayload);
-      } catch (err) {
-        console.error(err);
-        showToast('Lỗi đồng bộ trạng thái sẵn sàng.', 'error');
-      }
-    }
-
-    async function sendQuickChat(text) {
-      audio.playClick();
-      if (state.mode === 'ai') {
-        appendChatLine(state.playerName, text, true);
-        setTimeout(() => {
-          const replies = ['Hệ thống AI đã ghi nhận! 🤖', 'Cẩn thận hạm đội của bạn đấy! 🎯', 'Phân tích chiến thuật hoàn tất! ⚡'];
-          appendChatLine('AI Đô Đốc', replies[Math.floor(Math.random() * replies.length)], false);
-        }, 700);
-        return;
-      }
-      if (!fbReady || !currentUser || !state.roomCode || !state.roomData) return;
-      const existing = Array.isArray(state.roomData.chat) ? state.roomData.chat : [];
-      const newChat = [...existing.slice(-19), {
-        by: state.myRole,
-        name: state.playerName,
-        text,
-        ts: Date.now()
-      }];
-      try {
-        await updateDoc(getRoomDocRef(state.roomCode), { chat: newChat, updatedAt: Date.now() });
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    // =========================================================================
-    // 9. COMBAT PHASE (SHARED FOR ONLINE & AI)
-    // =========================================================================
-    function setupCombatBoards() {
-      buildEmptyBoardDOM(document.getElementById('myGrid'), null, null, null);
-      buildEmptyBoardDOM(document.getElementById('enemyGrid'), handleEnemyCellClick, null, null);
-      document.getElementById('battleLogList').innerHTML = '';
-      document.getElementById('chatMessages').innerHTML = '';
-      state.lastShotCount = 0;
-      state.lastChatCount = 0;
-    }
-
-    function getParsedShips(playerObj) {
-      if (!playerObj || !playerObj.ships) return [];
-      if (Array.isArray(playerObj.ships)) return playerObj.ships;
-      try { return JSON.parse(playerObj.ships); } catch { return []; }
-    }
-
-    function computeFleetStatus(ships, incomingShots) {
-      const hitSet = new Set(incomingShots.filter(s => s.hit).map(s => `${s.r},${s.c}`));
-      return ships.map(ship => {
-        const sunk = ship.cells.every(pt => hitSet.has(`${pt.r},${pt.c}`));
-        return { ...ship, sunk };
-      });
-    }
-
-    function syncCombatUI(data) {
-      const myRole = state.myRole;
-      const oppRole = myRole === 'p1' ? 'p2' : 'p1';
-      const me = data[myRole];
-      const opp = data[oppRole];
-
-      document.getElementById('myNameLabel').textContent = me ? me.name : 'Bạn';
-      document.getElementById('enemyNameLabel').textContent = opp ? opp.name : 'Đối thủ';
+    function renderCombatUI() {
+      document.getElementById('myNameLabel').textContent = state.playerName;
+      document.getElementById('enemyNameLabel').textContent = state.oppName;
       document.getElementById('combatRuleBadge').textContent =
-        data.rule === 'streak' ? 'Bắn tiếp khi trúng' : 'Luân phiên';
+        state.rule === 'streak' ? 'Bắn tiếp khi trúng' : 'Luân phiên';
 
-      const myShips = getParsedShips(me);
-      const enemyShips = getParsedShips(opp);
-      const shots = Array.isArray(data.shots) ? data.shots : [];
-
-      const myShots = shots.filter(s => s.by === myRole);
-      const enemyShots = shots.filter(s => s.by === oppRole);
-
-      const myFleetStatus = computeFleetStatus(myShips, enemyShots);
-      const enemyFleetStatus = computeFleetStatus(enemyShips, myShots);
-
-      const isMyTurn = data.status === 'playing' && data.turn === myRole;
-      const revealAllEnemy = data.status === 'finished';
-
-      // Turn Banner
       const banner = document.getElementById('turnBanner');
       const pulse = document.getElementById('turnPulse');
       const title = document.getElementById('turnTitle');
       const sub = document.getElementById('turnSub');
       const enemyGridEl = document.getElementById('enemyGrid');
 
-      if (data.status === 'finished') {
-        const iWon = data.winner === myRole;
+      if (state.phase === 'finished') {
+        const iWon = state.winner === 'me';
         banner.className = `naval-panel rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-l-4 ${iWon ? 'border-l-emerald-400' : 'border-l-rose-500'}`;
         pulse.className = `w-3.5 h-3.5 rounded-full ${iWon ? 'bg-emerald-400' : 'bg-rose-500'}`;
-        title.textContent = iWon ? 'CHIẾN THẮNG! TOÀN BỘ TÀU ĐỊCH ĐÃ CHÌM' : 'THẤT BẠI! HẠM ĐỘI CỦA BẠN ĐÃ BỊ TIÊU DIỆT';
-        sub.textContent = 'Toàn bộ vị trí tàu địch đã được mở lộ trên bản đồ.';
+        title.textContent = iWon ? 'CHIẾN THẮNG! HẠM ĐỘI ĐỊCH ĐÃ BỊ TIÊU DIỆT' : 'THẤT BẠI! HẠM ĐỘI CỦA BẠN ĐÃ CHÌM';
+        sub.textContent = 'Vị trí toàn bộ hạm đội địch đã được mở lộ để đối chiếu.';
         enemyGridEl.classList.remove('can-shoot');
-      } else if (isMyTurn) {
+      } else if (state.isMyTurn) {
         banner.className = 'naval-panel rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-emerald-400';
         pulse.className = 'w-3.5 h-3.5 rounded-full bg-emerald-400 animate-ping';
         title.textContent = 'LƯỢT CỦA BẠN - CHỌN MỤC TIÊU';
@@ -1668,54 +1685,36 @@
         banner.className = 'naval-panel rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-amber-400';
         pulse.className = 'w-3.5 h-3.5 rounded-full bg-amber-400 animate-pulse';
         title.textContent = 'LƯỢT ĐỐI THỦ - ĐANG CHỜ ĐỊCH BẮN';
-        sub.textContent = `Đang chờ ${opp ? opp.name : 'đối thủ'} ra đòn...`;
+        sub.textContent = `Đang chờ ${state.oppName} ra đòn...`;
         enemyGridEl.classList.remove('can-shoot');
       }
 
-      // Render My Board
-      renderBoardState(document.getElementById('myGrid'), myFleetStatus, enemyShots, true);
-      // Render Enemy Board
-      renderBoardState(enemyGridEl, enemyFleetStatus, myShots, revealAllEnemy);
+      // 1. Render My Board
+      const myFleetStatus = computeMyFleetStatus();
+      renderBoardGrid(document.getElementById('myGrid'), myFleetStatus, state.enemyShots, true);
 
-      // Render Fleet HUDs
+      // 2. Render Enemy Board (only sunk ships during combat; full fleet at game over)
+      const visibleEnemyShips = state.phase === 'finished' && state.enemyRevealedShips.length > 0
+        ? state.enemyRevealedShips.map(s => ({
+            ...s,
+            sunk: state.enemySunkShips.some(es => es.id === s.id)
+          }))
+        : state.enemySunkShips.map(s => ({ ...s, sunk: true }));
+      renderBoardGrid(enemyGridEl, visibleEnemyShips, state.myShots, state.phase === 'finished');
+
+      // 3. Render Fleet HUDs
       renderFleetHUD(document.getElementById('myFleetHud'), myFleetStatus, 'cyan');
-      renderFleetHUD(document.getElementById('enemyFleetHud'), enemyFleetStatus, 'rose');
-
-      // Sound & Screen Shake on new shot
-      if (shots.length > state.lastShotCount) {
-        const latest = shots[shots.length - 1];
-        if (latest.sunkName) {
-          audio.playExplosion(true);
-          triggerScreenShake();
-        } else if (latest.hit) {
-          audio.playExplosion(false);
-          triggerScreenShake();
-        } else {
-          audio.playSplash();
-        }
-        renderBattleLog(shots, me?.name || 'Bạn', opp?.name || 'Đối thủ', myRole);
-        state.lastShotCount = shots.length;
-      }
-
-      // Chat sync
-      const chat = Array.isArray(data.chat) ? data.chat : [];
-      if (chat.length > state.lastChatCount) {
-        const chatBox = document.getElementById('chatMessages');
-        chatBox.innerHTML = '';
-        chat.forEach(c => appendChatLine(c.name, c.text, c.by === myRole));
-        state.lastChatCount = chat.length;
-      }
+      renderFleetHUD(document.getElementById('enemyFleetHud'), computeEnemyFleetHUDStatus(), 'rose');
     }
 
-    function renderBoardState(gridEl, fleetStatus, shots, revealAllShips) {
+    function renderBoardGrid(gridEl, shipsToDisplay, shots, revealUnsunk) {
       gridEl.querySelectorAll('.grid-cell').forEach(cell => {
         cell.className = 'grid-cell';
         cell.innerHTML = '';
       });
 
-      // Show ships if own board, game over, or sunk
-      fleetStatus.forEach(ship => {
-        if (revealAllShips || ship.sunk) {
+      shipsToDisplay.forEach(ship => {
+        if (revealUnsunk || ship.sunk) {
           ship.cells.forEach(pt => {
             const cell = getCellEl(gridEl, pt.r, pt.c);
             if (cell) {
@@ -1726,7 +1725,6 @@
         }
       });
 
-      // Apply shots
       shots.forEach((shot, idx) => {
         const cell = getCellEl(gridEl, shot.r, shot.c);
         if (!cell) return;
@@ -1764,20 +1762,21 @@
       });
     }
 
-    function renderBattleLog(shots, myName, oppName, myRole) {
+    function addBattleLog(shooterName, r, c, hit, sunkName) {
+      state.battleLog.unshift({ shooterName, r, c, hit, sunkName });
+      if (state.battleLog.length > 35) state.battleLog.pop();
+
       const logEl = document.getElementById('battleLogList');
       logEl.innerHTML = '';
-      const recent = [...shots].reverse().slice(0, 30);
-      recent.forEach((s, idx) => {
-        const shooter = s.by === myRole ? myName : oppName;
-        const coord = `${COLS[s.c]}${s.r + 1}`;
+      state.battleLog.forEach(entry => {
+        const coord = `${COLS[entry.c]}${entry.r + 1}`;
         const row = document.createElement('div');
         row.className = `px-2.5 py-1 rounded-lg bg-slate-900/70 border ${
-          s.sunkName ? 'border-rose-500/50 text-rose-200' : s.hit ? 'border-amber-500/35 text-amber-200' : 'border-slate-800 text-slate-400'
+          entry.sunkName ? 'border-rose-500/50 text-rose-200' : entry.hit ? 'border-amber-500/35 text-amber-200' : 'border-slate-800 text-slate-400'
         }`;
-        let resultText = s.hit ? '💥 TRÚNG ĐẠN!' : '🌊 Trượt';
-        if (s.sunkName) resultText = `🔥 ĐÁNH CHÌM ${s.sunkName.toUpperCase()}!`;
-        row.innerHTML = `<span class="font-bold text-white">${escapeHtml(shooter)}</span> bắn <span class="font-tactical text-cyan-300 font-bold">${coord}</span> ➔ ${resultText}`;
+        let resultText = entry.hit ? '💥 TRÚNG ĐẠN!' : '🌊 Trượt';
+        if (entry.sunkName) resultText = `🔥 ĐÁNH CHÌM ${entry.sunkName.toUpperCase()}!`;
+        row.innerHTML = `<span class="font-bold text-white">${escapeHtml(entry.shooterName)}</span> bắn <span class="font-tactical text-cyan-300 font-bold">${coord}</span> ➔ ${resultText}`;
         logEl.appendChild(row);
       });
     }
@@ -1792,73 +1791,7 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    async function handleEnemyCellClick(r, c) {
-      const data = state.roomData;
-      if (!data || data.status !== 'playing') return;
-      if (data.turn !== state.myRole) {
-        showToast('Chưa đến lượt của bạn!', 'warn');
-        return;
-      }
-
-      const shots = Array.isArray(data.shots) ? data.shots : [];
-      if (shots.some(s => s.by === state.myRole && s.r === r && s.c === c)) {
-        return; // Already shot here
-      }
-
-      const oppRole = state.myRole === 'p1' ? 'p2' : 'p1';
-      const enemyShips = getParsedShips(data[oppRole]);
-      const outcome = evaluateShot(enemyShips, shots.filter(s => s.by === state.myRole), r, c);
-
-      const newShot = {
-        by: state.myRole,
-        r,
-        c,
-        hit: outcome.hit,
-        sunkName: outcome.sunkName,
-        ts: Date.now()
-      };
-      const updatedShots = [...shots, newShot];
-      const nextTurn = (data.rule === 'streak' && outcome.hit) ? state.myRole : oppRole;
-
-      if (state.mode === 'ai') {
-        state.roomData.shots = updatedShots;
-        if (outcome.allSunk) {
-          state.roomData.status = 'finished';
-          state.roomData.winner = 'p1';
-          state.roomData.winReason = 'destroyed';
-        } else {
-          state.roomData.turn = nextTurn;
-        }
-        syncCombatUI(state.roomData);
-        if (state.roomData.status === 'finished') {
-          showGameOverModal(state.roomData);
-        } else if (state.roomData.turn === 'p2') {
-          triggerAITurn();
-        }
-      } else {
-        // Online Firestore update
-        if (!fbReady || !currentUser || !state.roomCode) return;
-        const updatePayload = {
-          shots: updatedShots,
-          updatedAt: Date.now()
-        };
-        if (outcome.allSunk) {
-          updatePayload.status = 'finished';
-          updatePayload.winner = state.myRole;
-          updatePayload.winReason = 'destroyed';
-        } else {
-          updatePayload.turn = nextTurn;
-        }
-        try {
-          await updateDoc(getRoomDocRef(state.roomCode), updatePayload);
-        } catch (err) {
-          console.error(err);
-          showToast('Lỗi gửi tọa độ bắn, vui lòng thử lại.', 'error');
-        }
-      }
-    }
-
-    function evaluateShot(targetShips, prevShotsByAttacker, r, c) {
+    function evaluateShotOnFleet(targetShips, prevHitsSet, r, c) {
       let hit = false;
       let hitShip = null;
       for (const ship of targetShips) {
@@ -1868,62 +1801,146 @@
           break;
         }
       }
-      const hitCoords = new Set(prevShotsByAttacker.filter(s => s.hit).map(s => `${s.r},${s.c}`));
-      if (hit) hitCoords.add(`${r},${c}`);
+      const hitsAfter = new Set(prevHitsSet);
+      if (hit) hitsAfter.add(`${r},${c}`);
 
-      let sunkName = null;
-      if (hitShip && hitShip.cells.every(pt => hitCoords.has(`${pt.r},${pt.c}`))) {
-        sunkName = hitShip.name;
+      let sunkShip = null;
+      if (hitShip && hitShip.cells.every(pt => hitsAfter.has(`${pt.r},${pt.c}`))) {
+        sunkShip = hitShip;
       }
-      const allSunk = targetShips.every(ship => ship.cells.every(pt => hitCoords.has(`${pt.r},${pt.c}`)));
-      return { hit, sunkName, allSunk };
+      const allSunk = targetShips.every(ship => ship.cells.every(pt => hitsAfter.has(`${pt.r},${pt.c}`)));
+      return { hit, sunkShip, allSunk };
+    }
+
+    // Player clicks Enemy Grid to fire
+    function handleEnemyCellClick(r, c) {
+      if (state.phase !== 'playing' || !state.isMyTurn || state.awaitingShotReply) return;
+      if (state.myShots.some(s => s.r === r && s.c === c)) return;
+
+      audio.playCannon();
+
+      if (state.mode === 'ai') {
+        const prevHits = new Set(state.myShots.filter(s => s.hit).map(s => `${s.r},${s.c}`));
+        const res = evaluateShotOnFleet(state.aiShips, prevHits, r, c);
+        handleMyShotResult({
+          r, c,
+          hit: res.hit,
+          sunkShip: res.sunkShip,
+          allSunk: res.allSunk,
+          remainingShips: res.allSunk ? state.aiShips : null
+        });
+      } else {
+        state.awaitingShotReply = true;
+        sendPeerMsg({ type: 'SHOT', r, c });
+      }
+    }
+
+    // Received result of my shot
+    function handleMyShotResult(msg) {
+      const { r, c, hit, sunkShip, allSunk, remainingShips } = msg;
+      state.myShots.push({ r, c, hit, sunkName: sunkShip ? sunkShip.name : null });
+
+      if (sunkShip) {
+        state.enemySunkShips.push(sunkShip);
+        audio.playExplosion(true);
+        audio.playSunkHorn();
+        triggerScreenShake();
+        showToast(`Bạn đã đánh chìm ${sunkShip.name} của địch!`, 'success');
+      } else if (hit) {
+        audio.playExplosion(false);
+        triggerScreenShake();
+      } else {
+        audio.playSplash();
+      }
+
+      addBattleLog(state.playerName, r, c, hit, sunkShip ? sunkShip.name : null);
+
+      if (allSunk) {
+        if (Array.isArray(remainingShips)) state.enemyRevealedShips = remainingShips;
+        if (state.mode === 'online') {
+          sendPeerMsg({ type: 'REVEAL_SHIPS', ships: state.myShips });
+        }
+        finishGame('me', 'destroyed');
+        return;
+      }
+
+      // Turn transition
+      state.isMyTurn = (state.rule === 'streak' && hit);
+      renderCombatUI();
+
+      if (state.mode === 'ai' && !state.isMyTurn) {
+        triggerAITurn();
+      }
+    }
+
+    // Defender receives enemy shot (Online)
+    function handleIncomingEnemyShot(r, c) {
+      if (state.phase !== 'playing') return;
+      if (state.enemyShots.some(s => s.r === r && s.c === c)) return;
+
+      const prevHits = new Set(state.enemyShots.filter(s => s.hit).map(s => `${s.r},${s.c}`));
+      const res = evaluateShotOnFleet(state.myShips, prevHits, r, c);
+
+      state.enemyShots.push({ r, c, hit: res.hit, sunkName: res.sunkShip ? res.sunkShip.name : null });
+
+      // Send result back to attacker
+      sendPeerMsg({
+        type: 'SHOT_RESULT',
+        r, c,
+        hit: res.hit,
+        sunkShip: res.sunkShip,
+        allSunk: res.allSunk,
+        remainingShips: res.allSunk ? state.myShips : null
+      });
+
+      if (res.sunkShip) {
+        audio.playExplosion(true);
+        audio.playSunkHorn();
+        triggerScreenShake();
+        showToast(`${res.sunkShip.name} của bạn đã bị đánh chìm!`, 'error');
+      } else if (res.hit) {
+        audio.playExplosion(false);
+        triggerScreenShake();
+      } else {
+        audio.playSplash();
+      }
+
+      addBattleLog(state.oppName, r, c, res.hit, res.sunkShip ? res.sunkShip.name : null);
+
+      if (res.allSunk) {
+        finishGame('opp', 'destroyed');
+        return;
+      }
+
+      state.isMyTurn = !(state.rule === 'streak' && res.hit);
+      renderCombatUI();
     }
 
     // =========================================================================
-    // 10. SMART AI MODE (HUNT & TARGET ALGORITHM)
+    // 9. SMART AI MODE (HUNT & TARGET)
     // =========================================================================
     function startAIMode() {
+      destroyPeer();
       state.mode = 'ai';
       state.roomCode = null;
-      state.myRole = 'p1';
-      state.rule = document.querySelector('input[name="aiRule"]:checked').value;
+      state.isHost = true;
       state.playerName = getPlayerName();
+      state.oppName = 'AI Đô Đốc';
+      state.rule = document.querySelector('input[name="aiRule"]:checked').value;
       state.aiShips = generateRandomFleet();
       state.aiShotsFired = new Set();
       state.aiTargetQueue = [];
       state.aiBusy = false;
-      state.summaryShown = false;
 
-      initPlacementView();
-      document.getElementById('placementOpponentText').textContent = 'AI Đô Đốc ĐÃ SẴN SÀNG!';
-      document.getElementById('placementOpponentStatus').className =
-        'px-3 py-1.5 rounded-lg bg-emerald-950/90 border border-emerald-400/50 text-xs font-tactical text-emerald-300 flex items-center gap-2';
-    }
-
-    function startAICombat() {
-      state.roomData = {
-        code: 'AI-MODE',
-        rule: state.rule,
-        status: 'playing',
-        turn: 'p1',
-        winner: null,
-        winReason: null,
-        p1: { name: state.playerName, ready: true, ships: state.myShips },
-        p2: { name: 'AI Đô Đốc', ready: true, ships: state.aiShips },
-        shots: [],
-        chat: []
-      };
-      setupCombatBoards();
-      switchView('viewCombat');
-      syncCombatUI(state.roomData);
+      startPlacementPhase();
     }
 
     function triggerAITurn() {
-      if (state.aiBusy || !state.roomData || state.roomData.status !== 'playing') return;
+      if (state.aiBusy || state.phase !== 'playing' || state.isMyTurn) return;
       state.aiBusy = true;
 
       setTimeout(() => {
-        if (!state.roomData || state.roomData.status !== 'playing' || state.roomData.turn !== 'p2') {
+        if (state.phase !== 'playing' || state.isMyTurn) {
           state.aiBusy = false;
           return;
         }
@@ -1931,11 +1948,10 @@
         if (!target) { state.aiBusy = false; return; }
 
         state.aiShotsFired.add(`${target.r},${target.c}`);
-        const prevAIShots = state.roomData.shots.filter(s => s.by === 'p2');
-        const outcome = evaluateShot(state.myShips, prevAIShots, target.r, target.c);
+        const prevHits = new Set(state.enemyShots.filter(s => s.hit).map(s => `${s.r},${s.c}`));
+        const res = evaluateShotOnFleet(state.myShips, prevHits, target.r, target.c);
 
-        if (outcome.hit) {
-          // Add orthogonal neighbors to Target Queue
+        if (res.hit) {
           const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
           dirs.forEach(([dr, dc]) => {
             const nr = target.r + dr, nc = target.c + dc;
@@ -1945,61 +1961,70 @@
           });
         }
 
-        state.roomData.shots.push({
-          by: 'p2',
-          r: target.r,
-          c: target.c,
-          hit: outcome.hit,
-          sunkName: outcome.sunkName,
-          ts: Date.now()
+        state.enemyShots.push({
+          r: target.r, c: target.c,
+          hit: res.hit,
+          sunkName: res.sunkShip ? res.sunkShip.name : null
         });
 
-        if (outcome.allSunk) {
-          state.roomData.status = 'finished';
-          state.roomData.winner = 'p2';
-          state.roomData.winReason = 'destroyed';
+        if (res.sunkShip) {
+          audio.playExplosion(true);
+          audio.playSunkHorn();
+          triggerScreenShake();
+        } else if (res.hit) {
+          audio.playExplosion(false);
+          triggerScreenShake();
         } else {
-          state.roomData.turn = (state.rule === 'streak' && outcome.hit) ? 'p2' : 'p1';
+          audio.playSplash();
         }
 
+        addBattleLog(state.oppName, target.r, target.c, res.hit, res.sunkShip ? res.sunkShip.name : null);
         state.aiBusy = false;
-        syncCombatUI(state.roomData);
 
-        if (state.roomData.status === 'finished') {
-          showGameOverModal(state.roomData);
-        } else if (state.roomData.turn === 'p2') {
+        if (res.allSunk) {
+          state.enemyRevealedShips = state.aiShips;
+          finishGame('opp', 'destroyed');
+          return;
+        }
+
+        state.isMyTurn = !(state.rule === 'streak' && res.hit);
+        renderCombatUI();
+
+        if (!state.isMyTurn) {
           triggerAITurn();
         }
       }, 650);
     }
 
     function chooseAITarget() {
-      // Target Mode
       while (state.aiTargetQueue.length > 0) {
         const next = state.aiTargetQueue.pop();
         if (!state.aiShotsFired.has(`${next.r},${next.c}`)) return next;
       }
-      // Hunt Mode (checkerboard parity first)
-      const parityCandidates = [];
-      const fallbackCandidates = [];
+      const parity = [];
+      const fallback = [];
       for (let r = 0; r < GRID_SIZE; r++) {
         for (let c = 0; c < GRID_SIZE; c++) {
           if (!state.aiShotsFired.has(`${r},${c}`)) {
-            if ((r + c) % 2 === 0) parityCandidates.push({ r, c });
-            else fallbackCandidates.push({ r, c });
+            if ((r + c) % 2 === 0) parity.push({ r, c });
+            else fallback.push({ r, c });
           }
         }
       }
-      const pool = parityCandidates.length > 0 ? parityCandidates : fallbackCandidates;
-      if (pool.length === 0) return null;
-      return pool[Math.floor(Math.random() * pool.length)];
+      const pool = parity.length > 0 ? parity : fallback;
+      return pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : null;
     }
 
     // =========================================================================
-    // 11. GAME OVER, STATS, REMATCH & SURRENDER
+    // 10. GAME OVER, REMATCH & CHAT
     // =========================================================================
-    function showGameOverModal(data) {
-      const iWon = data.winner === state.myRole;
+    function finishGame(winner, reason) {
+      state.phase = 'finished';
+      state.winner = winner;
+      state.winReason = reason;
+      renderCombatUI();
+
+      const iWon = winner === 'me';
       audio.playFanfare(iWon);
 
       document.getElementById('gameOverBadge').textContent = iWon ? '🏆' : '💥';
@@ -2008,153 +2033,79 @@
       titleEl.className = `font-tactical text-3xl font-bold ${iWon ? 'text-emerald-400' : 'text-rose-400'}`;
 
       let sub = iWon ? 'Bạn đã đánh chìm toàn bộ hạm đội địch!' : 'Toàn bộ hạm đội của bạn đã bị đánh chìm!';
-      if (data.winReason === 'surrender') {
-        sub = iWon ? 'Đối thủ đã đầu hàng!' : 'Bạn đã chấp nhận đầu hàng.';
-      }
+      if (reason === 'surrender') sub = iWon ? 'Đối thủ đã đầu hàng!' : 'Bạn đã chấp nhận đầu hàng.';
+      if (reason === 'disconnect') sub = 'Đối thủ đã ngắt kết nối khỏi trận đấu!';
       document.getElementById('gameOverSubtitle').textContent = sub;
 
-      const shots = Array.isArray(data.shots) ? data.shots : [];
-      const myShots = shots.filter(s => s.by === state.myRole);
-      const myHits = myShots.filter(s => s.hit).length;
-      const acc = myShots.length > 0 ? Math.round((myHits / myShots.length) * 100) : 0;
+      const totalShots = state.myShots.length;
+      const totalHits = state.myShots.filter(s => s.hit).length;
+      const acc = totalShots > 0 ? Math.round((totalHits / totalShots) * 100) : 0;
+      const alive = computeMyFleetStatus().filter(s => !s.sunk).length;
 
-      const oppRole = state.myRole === 'p1' ? 'p2' : 'p1';
-      const myShips = getParsedShips(data[state.myRole]);
-      const enemyShots = shots.filter(s => s.by === oppRole);
-      const myAlive = computeFleetStatus(myShips, enemyShots).filter(s => !s.sunk).length;
-
-      document.getElementById('statShots').textContent = myShots.length;
-      document.getElementById('statHits').textContent = myHits;
+      document.getElementById('statShots').textContent = totalShots;
+      document.getElementById('statHits').textContent = totalHits;
       document.getElementById('statAccuracy').textContent = `${acc}%`;
-      document.getElementById('statShipsLeft').textContent = `${myAlive}/${SHIPS_CONFIG.length}`;
+      document.getElementById('statShipsLeft').textContent = `${alive}/${SHIPS_CONFIG.length}`;
 
       document.getElementById('rematchStatusText').textContent = '';
-      document.getElementById('btnRematch').disabled = false;
+      document.getElementById('btnRematch').disabled = (reason === 'disconnect');
       document.getElementById('modalGameOver').classList.remove('hidden');
     }
 
-    function updateRematchUI(data) {
-      if (state.mode !== 'online') return;
-      const me = data[state.myRole];
-      const opp = data[state.myRole === 'p1' ? 'p2' : 'p1'];
-      const statusEl = document.getElementById('rematchStatusText');
-      if (me?.rematch && !opp?.rematch) {
-        statusEl.textContent = 'Bạn đã yêu cầu tái đấu. Đang chờ đối thủ đồng ý...';
+    function updateRematchUI() {
+      const el = document.getElementById('rematchStatusText');
+      if (state.myRematch && !state.oppRematch) {
+        el.textContent = 'Bạn đã yêu cầu tái đấu. Đang chờ đối thủ đồng ý...';
         document.getElementById('btnRematch').disabled = true;
-      } else if (!me?.rematch && opp?.rematch) {
-        statusEl.textContent = `${opp.name} muốn TÁI ĐẤU! Bấm Tái Đấu để bắt đầu ngay.`;
+      } else if (!state.myRematch && state.oppRematch) {
+        el.textContent = `${state.oppName} muốn TÁI ĐẤU! Bấm Tái Đấu để bắt đầu ngay.`;
       }
     }
 
-    document.getElementById('btnRematch').addEventListener('click', async () => {
-      audio.playClick();
-      if (state.mode === 'ai') {
-        document.getElementById('modalGameOver').classList.add('hidden');
-        startAIMode();
-        return;
-      }
-      if (!fbReady || !currentUser || !state.roomCode) return;
-      try {
-        const ref = getRoomDocRef(state.roomCode);
-        const snap = await getDoc(ref);
-        if (!snap.exists()) return;
-        const data = snap.data();
-        const oppRole = state.myRole === 'p1' ? 'p2' : 'p1';
-        if (data[oppRole]?.rematch) {
-          // Both agreed -> reset room to placing
-          await updateDoc(ref, {
-            status: 'placing',
-            turn: 'p1',
-            winner: null,
-            winReason: null,
-            shots: [],
-            'p1.ready': false,
-            'p1.ships': '[]',
-            'p1.rematch': false,
-            'p2.ready': false,
-            'p2.ships': '[]',
-            'p2.rematch': false,
-            updatedAt: Date.now()
-          });
-        } else {
-          await updateDoc(ref, {
-            [`${state.myRole}.rematch`]: true,
-            updatedAt: Date.now()
-          });
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    });
-
-    document.getElementById('btnSurrender').addEventListener('click', () => {
-      openConfirm('Xác Nhận Đầu Hàng', 'Bạn có chắc chắn muốn đầu hàng trận chiến này?', async () => {
-        const oppRole = state.myRole === 'p1' ? 'p2' : 'p1';
-        if (state.mode === 'ai') {
-          state.roomData.status = 'finished';
-          state.roomData.winner = 'p2';
-          state.roomData.winReason = 'surrender';
-          syncCombatUI(state.roomData);
-          showGameOverModal(state.roomData);
-        } else if (fbReady && currentUser && state.roomCode) {
-          await updateDoc(getRoomDocRef(state.roomCode), {
-            status: 'finished',
-            winner: oppRole,
-            winReason: 'surrender',
-            updatedAt: Date.now()
-          });
-        }
-      });
-    });
-
-    async function leaveGameCleanly(notifyServer = true) {
-      if (unsubCurrentRoom) {
-        unsubCurrentRoom();
-        unsubCurrentRoom = null;
-      }
-      if (notifyServer && state.mode === 'online' && fbReady && currentUser && state.roomCode) {
-        try {
-          const ref = getRoomDocRef(state.roomCode);
-          if (state.roomData && state.roomData.status === 'waiting') {
-            await deleteDoc(ref);
-          } else if (state.roomData && (state.roomData.status === 'playing' || state.roomData.status === 'placing')) {
-            const oppRole = state.myRole === 'p1' ? 'p2' : 'p1';
-            await updateDoc(ref, {
-              status: 'finished',
-              winner: oppRole,
-              winReason: 'surrender',
-              updatedAt: Date.now()
-            });
-          }
-        } catch (err) {
-          console.warn('Leave room cleanup:', err);
-        }
-      }
-      state.roomCode = null;
-      state.roomData = null;
-      state.summaryShown = false;
+    function resetAndStartRematch() {
       document.getElementById('modalGameOver').classList.add('hidden');
+      if (state.mode === 'ai') {
+        startAIMode();
+      } else {
+        startPlacementPhase();
+      }
+    }
+
+    function sendChatMessage(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      audio.playClick();
+      appendChatLine(state.playerName, clean, true);
+
+      if (state.mode === 'ai') {
+        setTimeout(() => {
+          const replies = [
+            'Hệ thống AI đã ghi nhận! 🤖',
+            'Cẩn thận hạm đội của bạn đấy! 🎯',
+            'Radar AI đang khóa mục tiêu! ⚡'
+          ];
+          appendChatLine('AI Đô Đốc', replies[Math.floor(Math.random() * replies.length)], false);
+        }, 650);
+      } else {
+        sendPeerMsg({ type: 'CHAT', name: state.playerName, text: clean });
+      }
+    }
+
+    function leaveToLobby() {
+      destroyPeer();
+      state.phase = 'lobby';
+      state.roomCode = null;
+      document.getElementById('modalGameOver').classList.add('hidden');
+      document.getElementById('btnCreateRoom').disabled = false;
+      document.getElementById('btnJoinRoom').disabled = false;
+      setLobbyP2PStatus('Sẵn sàng kết nối P2P (WebRTC + Google STUN)', 'bg-emerald-400');
       switchView('viewLobby');
     }
 
     // =========================================================================
-    // 12. EVENT LISTENERS & INITIALIZATION
+    // 11. EVENT LISTENERS & INITIALIZATION
     // =========================================================================
-    function getPlayerName() {
-      const val = document.getElementById('inputPlayerName').value.trim();
-      state.playerName = val || state.playerName;
-      return state.playerName;
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    // Tabs
+    // Mode Tabs
     document.getElementById('tabOnline').addEventListener('click', () => {
       audio.playClick();
       document.getElementById('tabOnline').className = 'btn-tactical py-2.5 rounded-lg text-xs sm:text-sm bg-cyan-500/25 text-cyan-200 border border-cyan-400/50';
@@ -2171,7 +2122,7 @@
       document.getElementById('panelOnline').classList.add('hidden');
     });
 
-    // Lobby Actions
+    // Lobby buttons
     document.getElementById('btnCreateRoom').addEventListener('click', createOnlineRoom);
     document.getElementById('btnJoinRoom').addEventListener('click', () => {
       joinOnlineRoom(document.getElementById('inputRoomCode').value);
@@ -2181,27 +2132,109 @@
       startAIMode();
     });
 
-    // Copy buttons
-    document.getElementById('btnWaitingCopy').addEventListener('click', () => {
-      if (state.roomCode) copyTextToClipboard(state.roomCode);
+    // Waiting Room copy buttons
+    document.getElementById('btnWaitingCopyCode').addEventListener('click', () => {
+      if (state.roomCode) copyTextToClipboard(state.roomCode, `Đã sao chép mã phòng: ${state.roomCode}`);
+    });
+    document.getElementById('btnWaitingCopyLink').addEventListener('click', () => {
+      if (state.roomCode) copyTextToClipboard(getInviteLink(state.roomCode), 'Đã sao chép Link Mời! Gửi cho bạn bè để vào ngay.');
     });
     document.getElementById('btnHeaderCopy').addEventListener('click', () => {
-      if (state.roomCode) copyTextToClipboard(state.roomCode);
+      if (state.roomCode) copyTextToClipboard(state.roomCode, `Đã sao chép mã phòng: ${state.roomCode}`);
     });
 
-    // Leave / Back buttons
-    document.getElementById('btnCancelWaiting').addEventListener('click', () => leaveGameCleanly(true));
-    document.getElementById('btnBackLobby').addEventListener('click', () => leaveGameCleanly(true));
+    // Placement buttons & R key
+    document.getElementById('btnRotateShip').addEventListener('click', () => {
+      audio.playClick();
+      state.orientation = state.orientation === 'H' ? 'V' : 'H';
+      renderPlacementUI();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'r' && state.phase === 'placing' && !state.myReady) {
+        if (document.activeElement.tagName === 'INPUT') return;
+        audio.playClick();
+        state.orientation = state.orientation === 'H' ? 'V' : 'H';
+        renderPlacementUI();
+        if (state.lastHoverCoord) handlePlacementHover(state.lastHoverCoord.r, state.lastHoverCoord.c);
+      }
+    });
+    document.getElementById('btnRandomShips').addEventListener('click', () => {
+      audio.playClick();
+      state.myShips = generateRandomFleet();
+      state.selectedShipId = null;
+      clearPlacementPreview();
+      renderPlacementUI();
+    });
+    document.getElementById('btnResetShips').addEventListener('click', () => {
+      audio.playClick();
+      state.myShips = [];
+      state.selectedShipId = SHIPS_CONFIG[0].id;
+      clearPlacementPreview();
+      renderPlacementUI();
+    });
+    document.getElementById('btnReadyCombat').addEventListener('click', () => {
+      if (state.myShips.length < SHIPS_CONFIG.length) return;
+      audio.playSonar();
+      state.myReady = true;
+      document.getElementById('btnReadyCombat').textContent = '⏳ ĐANG CHỜ ĐỐI THỦ SẴN SÀNG...';
+      renderPlacementUI();
+
+      if (state.mode === 'ai') {
+        startCombatPhase();
+      } else {
+        sendPeerMsg({ type: 'READY' });
+        if (state.myReady && state.oppReady) {
+          startCombatPhase();
+        }
+      }
+    });
+
+    // Combat & Modal buttons
+    document.getElementById('btnSurrender').addEventListener('click', () => {
+      openConfirm('Xác Nhận Đầu Hàng', 'Bạn có chắc chắn muốn đầu hàng trận chiến này?', () => {
+        if (state.mode === 'ai') {
+          state.enemyRevealedShips = state.aiShips;
+          finishGame('opp', 'surrender');
+        } else {
+          sendPeerMsg({ type: 'SURRENDER', remainingShips: state.myShips });
+          finishGame('opp', 'surrender');
+        }
+      });
+    });
+
+    document.getElementById('btnRematch').addEventListener('click', () => {
+      audio.playClick();
+      if (state.mode === 'ai') {
+        resetAndStartRematch();
+        return;
+      }
+      state.myRematch = true;
+      sendPeerMsg({ type: 'REMATCH_REQ' });
+      updateRematchUI();
+      if (state.myRematch && state.oppRematch) {
+        sendPeerMsg({ type: 'REMATCH_START' });
+        resetAndStartRematch();
+      }
+    });
+
+    document.getElementById('btnCancelWaiting').addEventListener('click', leaveToLobby);
+    document.getElementById('btnBackLobby').addEventListener('click', leaveToLobby);
     document.getElementById('btnCloseSummary').addEventListener('click', () => {
       document.getElementById('modalGameOver').classList.add('hidden');
     });
     document.getElementById('btnHeaderLeave').addEventListener('click', () => {
-      openConfirm('Rời Trận Đấu', 'Bạn có chắc muốn rời khỏi phòng và quay về sảnh?', () => leaveGameCleanly(true));
+      openConfirm('Rời Trận Đấu', 'Bạn có chắc muốn ngắt kết nối và quay về sảnh?', leaveToLobby);
     });
 
-    // Quick Chat
+    // Chat handlers
     document.querySelectorAll('.quick-chat-btn').forEach(btn => {
-      btn.addEventListener('click', () => sendQuickChat(btn.dataset.msg));
+      btn.addEventListener('click', () => sendChatMessage(btn.dataset.msg));
+    });
+    document.getElementById('chatForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      sendChatMessage(input.value);
+      input.value = '';
     });
 
     // Audio Toggle
@@ -2212,10 +2245,18 @@
       if (on) audio.playClick();
     });
 
-    // Init on load
+    // Init on Load + Auto-fill Room Code from ?room= Invite Link
     window.addEventListener('load', () => {
       document.getElementById('inputPlayerName').value = state.playerName;
-      initFirebase();
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const roomParam = params.get('room');
+        if (roomParam && roomParam.trim().length === 6) {
+          const cleanCode = roomParam.trim().toUpperCase();
+          document.getElementById('inputRoomCode').value = cleanCode;
+          showToast(`Đã nhận mã phòng mời: ${cleanCode}. Bấm "VÀO PHÒNG" để chơi!`, 'info');
+        }
+      } catch {}
     });
   </script>
 </body>
