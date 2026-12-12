@@ -862,79 +862,104 @@
       animation: smokeDrift 1.6s ease-out infinite;
     }
 
-    /* Layer 3: Combat FX Markers (pointer-events: none) */
-    .fx-layer {
+    /* Real-time Opponent Laser Crosshair Overlay (inside Defender's .fx-layer) */
+    .enemy-laser-overlay {
       position: absolute;
       inset: 0;
       pointer-events: none;
-      z-index: 10;
+      z-index: 15;
+      opacity: 0;
+      transition: opacity 150ms ease;
     }
 
-    .fx-marker {
+    .enemy-laser-overlay.active {
+      opacity: 1;
+    }
+
+    .laser-scan-h {
       position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 10%;
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.04), rgba(244, 63, 94, 0.16), rgba(244, 63, 94, 0.04));
+      border-top: 1px solid rgba(244, 63, 94, 0.24);
+      border-bottom: 1px solid rgba(244, 63, 94, 0.24);
+      transition: transform 75ms ease-out;
+    }
+
+    .laser-scan-v {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 10%;
+      height: 100%;
+      background: linear-gradient(180deg, rgba(244, 63, 94, 0.04), rgba(244, 63, 94, 0.16), rgba(244, 63, 94, 0.04));
+      border-left: 1px solid rgba(244, 63, 94, 0.24);
+      border-right: 1px solid rgba(244, 63, 94, 0.24);
+      transition: transform 75ms ease-out;
+    }
+
+    .laser-reticle {
+      position: absolute;
+      top: 0;
+      left: 0;
       width: 10%;
       height: 10%;
       display: flex;
       align-items: center;
       justify-content: center;
-      pointer-events: none;
+      transition: transform 75ms ease-out;
     }
 
-    .fx-marker.fx-last {
-      box-shadow: inset 0 0 0 2px #facc15;
-      border-radius: 3px;
+    .laser-brackets {
+      width: 96%;
+      height: 96%;
+      overflow: visible;
+      filter: drop-shadow(0 0 6px rgba(244, 63, 94, 0.9));
+      animation: laserPulse 0.9s ease-in-out infinite;
     }
 
-    .marker-miss {
-      width: 34%;
-      height: 34%;
-      border-radius: 50%;
-      background: #7dd3fc;
-      box-shadow: 0 0 8px rgba(125, 211, 252, 0.85);
-      animation: splashPop 0.32s ease-out;
+    .laser-reticle.firing .laser-brackets {
+      filter: drop-shadow(0 0 14px #ff1e42);
+      animation: laserLockFlash 0.18s ease-out;
     }
 
-    .fx-marker.fx-miss::before {
-      content: '';
+    .laser-badge {
       position: absolute;
-      width: 78%;
-      height: 78%;
-      border-radius: 50%;
-      border: 1.5px solid rgba(125, 211, 252, 0.55);
-      animation: rippleOut 0.55s ease-out forwards;
+      left: calc(100% + 4px);
+      top: -6px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(159, 18, 57, 0.92);
+      border: 1px solid #fb7185;
+      color: #fff1f2;
+      font-family: var(--font-tactical);
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
     }
 
-    .marker-hit {
-      width: 84%;
-      height: 84%;
-      animation: explodePop 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28);
-      filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.95));
+    .laser-badge.flip-left {
+      left: auto;
+      right: calc(100% + 4px);
     }
 
-    @keyframes splashPop {
-      0% { transform: scale(0.2); opacity: 0; }
-      70% { transform: scale(1.25); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
+    .laser-badge.flip-bottom {
+      top: auto;
+      bottom: -6px;
     }
 
-    @keyframes rippleOut {
-      0% { transform: scale(0.3); opacity: 0.95; }
-      100% { transform: scale(1.15); opacity: 0; }
+    @keyframes laserPulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.9; }
+      50% { transform: scale(1.04); opacity: 1; }
     }
 
-    @keyframes explodePop {
-      0% { transform: scale(0.2) rotate(-20deg); opacity: 0; }
-      70% { transform: scale(1.18) rotate(6deg); opacity: 1; }
-      100% { transform: scale(1) rotate(0deg); opacity: 1; }
-    }
-
-    @keyframes flameFlicker {
-      0%, 100% { transform: scale(1) translateY(0); opacity: 0.95; }
-      50% { transform: scale(1.08) translateY(-1px); opacity: 1; }
-    }
-    .flame-anim {
-      transform-origin: center bottom;
-      animation: flameFlicker 0.8s ease-in-out infinite;
+    @keyframes laserLockFlash {
+      0% { transform: scale(1.22); opacity: 1; }
+      100% { transform: scale(0.92); opacity: 1; }
     }
 
     @keyframes screenShake {
@@ -1439,6 +1464,7 @@
           <span class="status-dot" id="netStatusDot"></span>
           <span id="netStatusText">Sẵn sàng</span>
         </div>
+        <button class="btn btn-ghost btn-sm" id="btnToggleCrosshair" title="Hiển thị tâm ngắm laser của đối thủ theo thời gian thực">🎯 Tâm Ngắm Live: BẬT</button>
         <button class="btn btn-ghost btn-sm" id="btnToggleSound">🔊 Âm Thanh: Bật</button>
         <button class="btn btn-ghost btn-sm hidden" id="btnBackLobby">⟵ Về Sảnh</button>
       </div>
@@ -2033,17 +2059,6 @@
       );
     }
 
-    function hitMarkerSVG() {
-      return (
-        '<svg class="marker-hit" viewBox="0 0 36 36" fill="none">' +
-          '<circle cx="18" cy="18" r="14" fill="rgba(220,38,38,0.45)"/>' +
-          '<path class="flame-anim" d="M18 4 C22 10 28 13 26 22 C25 27 22 30 18 30 C14 30 11 27 10 22 C8 15 13 11 18 4 Z" fill="#f97316"/>' +
-          '<path class="flame-anim" d="M18 11 C21 15 24 18 22 24 C21 27 19.5 28 18 28 C16.5 28 15 27 14 24 C12 19 15 16 18 11 Z" fill="#fde047"/>' +
-          '<path d="M11 11 L25 25 M25 11 L11 25" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.75"/>' +
-        '</svg>'
-      );
-    }
-
     /* =====================================================================
        2. WEB AUDIO SYNTHESIZER
        ===================================================================== */
@@ -2077,6 +2092,12 @@
         } catch (e) {}
       },
       playClick() { this.tone(660, 0.06, 'triangle', 0.08, 440); },
+      playLaserTick() {
+        const now = Date.now();
+        if (this._lastTick && now - this._lastTick < 75) return;
+        this._lastTick = now;
+        this.tone(1320, 0.032, 'sine', 0.028, 980);
+      },
       playSonar() { this.tone(1050, 0.45, 'sine', 0.09, 1020); },
       playFire()  { this.tone(360, 0.16, 'sawtooth', 0.08, 120); },
       playMiss()  { this.tone(240, 0.22, 'sine', 0.09, 95); },
@@ -2124,6 +2145,10 @@
       // Combat
       myTurn: true,
       awaitingShotResult: false,
+      liveCrosshair: true,
+      lastSentHover: null,
+      lastHoverSentAt: 0,
+      oppHover: null,
       myShots: [],
       enemyShots: [],
       enemySunkShips: [],
@@ -2210,6 +2235,32 @@
       const fxLayer = document.createElement('div');
       fxLayer.className = 'fx-layer';
 
+      // Optional persistent Real-time Opponent Laser Crosshair overlay (on Defender's board)
+      let laser = null;
+      if (options && options.enableLaserOverlay) {
+        const overlay = document.createElement('div');
+        overlay.className = 'enemy-laser-overlay';
+        overlay.innerHTML =
+          '<div class="laser-scan-h"></div>' +
+          '<div class="laser-scan-v"></div>' +
+          '<div class="laser-reticle">' +
+            '<svg class="laser-brackets" viewBox="0 0 40 40" fill="none">' +
+              '<path d="M3 12 V3 H12 M28 3 H37 V12 M37 28 V37 H28 M12 37 H3 V28" stroke="#f43f5e" stroke-width="2.6" stroke-linecap="square"/>' +
+              '<circle cx="20" cy="20" r="3" fill="#ff1e42"/>' +
+              '<circle cx="20" cy="20" r="7" stroke="#fb7185" stroke-width="1" stroke-dasharray="3 3" opacity="0.8"/>' +
+            '</svg>' +
+            '<div class="laser-badge">LOCK A1</div>' +
+          '</div>';
+        stage.appendChild(overlay);
+        laser = {
+          overlay,
+          scanH: overlay.querySelector('.laser-scan-h'),
+          scanV: overlay.querySelector('.laser-scan-v'),
+          reticle: overlay.querySelector('.laser-reticle'),
+          badge: overlay.querySelector('.laser-badge')
+        };
+      }
+
       stage.appendChild(cellsGrid);
       stage.appendChild(shipsLayer);
       stage.appendChild(fxLayer);
@@ -2247,37 +2298,46 @@
         });
       }
 
-      return { frame, stage, cellsGrid, cells, shipsLayer, fxLayer };
+      return { frame, stage, cellsGrid, cells, shipsLayer, fxLayer, laser };
     }
 
-    function positionShipSprite(el, minR, minC, size, orient) {
-      el.style.left = (minC * 10) + '%';
-      el.style.top = (minR * 10) + '%';
-      el.style.width = (orient === 'H' ? size * 10 : 10) + '%';
-      el.style.height = (orient === 'V' ? size * 10 : 10) + '%';
+    /* =====================================================================
+       5. BOARD RENDERING HELPERS (LAYER 2 SHIPS & LAYER 3 FX)
+       ===================================================================== */
+    function positionShipSprite(el, r, c, size, orientation) {
+      el.style.left = (c * 10) + '%';
+      el.style.top = (r * 10) + '%';
+      if (orientation === 'V') {
+        el.style.width = '10%';
+        el.style.height = (size * 10) + '%';
+      } else {
+        el.style.width = (size * 10) + '%';
+        el.style.height = '10%';
+      }
     }
 
-    function renderShipsLayer(board, shipsList, skinId, revealUnsunk) {
-      // Remove only placed ship sprites (keep ghost if any is managed separately)
-      board.shipsLayer.querySelectorAll('.ship-placed, .hull-tile-sprite').forEach(el => el.remove());
-      shipsList.forEach(ship => {
-        if (!revealUnsunk && !ship.sunk) return;
+    function renderShipsLayer(board, ships, skinId, showAll) {
+      if (!board) return;
+      board.shipsLayer.innerHTML = '';
+      ships.forEach(ship => {
+        if (!showAll && !ship.sunk) return;
         const minR = Math.min(...ship.cells.map(pt => pt.r));
         const minC = Math.min(...ship.cells.map(pt => pt.c));
-        const orient = ship.orientation || (ship.cells.length > 1 && ship.cells[0].r !== ship.cells[1].r ? 'V' : 'H');
         const sprite = document.createElement('div');
-        sprite.className = 'ship-sprite ship-placed' + (ship.sunk ? ' ship-sunk' : '');
-        positionShipSprite(sprite, minR, minC, ship.size, orient);
-        sprite.innerHTML = getShipSVG(ship.id, skinId, orient, !!ship.sunk);
+        sprite.className = 'ship-sprite' + (ship.sunk ? ' ship-sunk' : '');
+        positionShipSprite(sprite, minR, minC, ship.size, ship.orientation);
+        sprite.innerHTML = getShipSVG(ship.id, skinId, ship.orientation, !!ship.sunk);
         board.shipsLayer.appendChild(sprite);
       });
     }
 
-    function renderEnemyExposedHullTiles(board, shots, visibleShips, oppSkinId) {
+    function renderEnemyExposedHullTiles(board, shots, visibleShips, skinId) {
+      if (!board) return;
       const covered = new Set();
       visibleShips.forEach(ship => {
         ship.cells.forEach(pt => covered.add(pt.r + ',' + pt.c));
       });
+
       shots.forEach(shot => {
         if (!shot.hit) return;
         if (covered.has(shot.r + ',' + shot.c)) return;
@@ -2285,86 +2345,28 @@
         tile.className = 'hull-tile-sprite';
         tile.style.left = (shot.c * 10) + '%';
         tile.style.top = (shot.r * 10) + '%';
-        tile.innerHTML = getExposedHullTileSVG(oppSkinId);
+        tile.innerHTML = getExposedHullTileSVG(skinId);
         board.shipsLayer.appendChild(tile);
       });
     }
 
     function renderFxLayer(board, shots) {
+      if (!board) return;
       board.fxLayer.innerHTML = '';
       shots.forEach((shot, idx) => {
-        const isLast = (idx === shots.length - 1);
-        const fx = document.createElement('div');
-        fx.className = 'fx-marker' + (shot.hit ? ' fx-hit' : ' fx-miss') + (isLast ? ' fx-last' : '');
-        fx.style.left = (shot.c * 10) + '%';
-        fx.style.top = (shot.r * 10) + '%';
-        fx.innerHTML = shot.hit ? hitMarkerSVG(isLast) : '<span class="marker-miss"></span>';
-        board.fxLayer.appendChild(fx);
+        const isLast = idx === shots.length - 1;
+        const marker = document.createElement('div');
+        marker.className = 'fx-marker ' + (shot.hit ? 'fx-hit' : 'fx-miss') + (isLast ? ' fx-last' : '');
+        marker.style.left = (shot.c * 10) + '%';
+        marker.style.top = (shot.r * 10) + '%';
+        marker.innerHTML = shot.hit ? hitMarkerSVG(isLast) : '<span class="marker-miss"></span>';
+        board.fxLayer.appendChild(marker);
       });
     }
 
     /* =====================================================================
-       5. UTILITIES (TOAST, CLIPBOARD, VIEWS, SHAKE)
+       6. PROFILE, UI & CUSTOMIZATION HELPERS
        ===================================================================== */
-    function showToast(msg, type) {
-      const container = document.getElementById('toastContainer');
-      const div = document.createElement('div');
-      div.className = 'toast ' + (type || '');
-      div.textContent = msg;
-      container.appendChild(div);
-      setTimeout(() => {
-        div.style.opacity = '0';
-        div.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => div.remove(), 260);
-      }, 3200);
-    }
-
-    function copyTextSafe(text, successMsg) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(successMsg || 'Đã sao chép!', 'success');
-      } catch (e) {
-        showToast('Không thể tự sao chép, hãy copy thủ công: ' + text, 'warn');
-      }
-      document.body.removeChild(ta);
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function triggerShake() {
-      const shell = document.getElementById('appShell');
-      shell.classList.remove('shake-active');
-      void shell.offsetWidth;
-      shell.classList.add('shake-active');
-    }
-
-    function setNetStatus(text, isWarn) {
-      document.getElementById('netStatusText').textContent = text;
-      const dot = document.getElementById('netStatusDot');
-      if (isWarn) dot.classList.add('warn');
-      else dot.classList.remove('warn');
-    }
-
-    function switchView(viewId) {
-      ['viewLobby', 'viewWaiting', 'viewPlacement', 'viewCombat'].forEach(id => {
-        document.getElementById(id).classList.toggle('hidden', id !== viewId);
-      });
-      document.getElementById('btnBackLobby').classList.toggle('hidden', viewId === 'viewLobby');
-    }
-
     function saveProfile() {
       try {
         localStorage.setItem('bs10_profile', JSON.stringify({
@@ -2376,32 +2378,153 @@
     }
 
     function getPlayerName() {
-      const val = document.getElementById('inputPlayerName').value.trim();
-      state.playerName = val || state.playerName;
+      const inp = document.getElementById('inputPlayerName');
+      const val = (inp ? inp.value : '').trim();
+      state.playerName = val || state.playerName || 'Đô Đốc Hải Nam';
+      if (inp && !val) inp.value = state.playerName;
       saveProfile();
       return state.playerName;
     }
 
-    /* =====================================================================
-       6. LOBBY & CUSTOMIZATION UI
-       ===================================================================== */
-    function renderLobbyProfileAndFleet() {
-      document.getElementById('lobbyAvatarPreview').innerHTML = getAvatarSVG(state.avatarId);
-      const skin = FLEET_SKINS[state.skinId] || FLEET_SKINS.modern;
-      document.getElementById('lobbySkinSubtitle').textContent = skin.name + ' (' + skin.en + ')';
+    function setNetStatus(text, isWarn) {
+      const txtEl = document.getElementById('netStatusText');
+      const dotEl = document.getElementById('netStatusDot');
+      if (txtEl) txtEl.textContent = text;
+      if (dotEl) dotEl.classList.toggle('warn', !!isWarn);
+    }
 
-      const previewEl = document.getElementById('lobbyFleetPreview');
-      previewEl.innerHTML = '';
+    function showToast(msg, type) {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = 'toast' + (type ? ' ' + type : '');
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3000);
+    }
+
+    function switchView(viewId) {
+      ['viewLobby', 'viewWaiting', 'viewPlacement', 'viewCombat'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', id !== viewId);
+      });
+      const backBtn = document.getElementById('btnBackLobby');
+      if (backBtn) backBtn.classList.toggle('hidden', viewId === 'viewLobby');
+    }
+
+    function triggerShake() {
+      const shell = document.getElementById('appShell');
+      if (!shell) return;
+      shell.classList.remove('shake-active');
+      void shell.offsetWidth;
+      shell.classList.add('shake-active');
+      setTimeout(() => shell.classList.remove('shake-active'), 380);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function copyTextSafe(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          audio.playClick();
+          showToast(successMsg || 'Đã sao chép!', 'success');
+        } else {
+          showToast('Không thể tự động sao chép, vui lòng copy thủ công.', 'warn');
+        }
+      } catch (e) {
+        showToast('Không thể tự động sao chép, vui lòng copy thủ công.', 'warn');
+      }
+    }
+
+    function renderLobbyProfileAndFleet() {
+      const skin = FLEET_SKINS[state.skinId] || FLEET_SKINS.modern;
+      const avEl = document.getElementById('lobbyAvatarPreview');
+      if (avEl) avEl.innerHTML = getAvatarSVG(state.avatarId);
+
+      const subEl = document.getElementById('lobbySkinSubtitle');
+      if (subEl) subEl.textContent = skin.name + ' (' + skin.en + ')';
+
+      const previewBox = document.getElementById('lobbyFleetPreview');
+      if (!previewBox) return;
+      previewBox.innerHTML = '';
       SHIPS_CONFIG.forEach(cfg => {
         const row = document.createElement('div');
         row.className = 'fleet-preview-row';
-        const widthPct = (cfg.size / 5) * 62;
         row.innerHTML =
-          '<div class="fleet-preview-label">' + cfg.name + ' <span>(' + cfg.size + ')</span></div>' +
-          '<div style="flex:1; display:flex; justify-content:flex-end;">' +
-            '<div style="width:' + widthPct + '%; height:24px;">' + getShipSVG(cfg.id, state.skinId, 'H', false) + '</div>' +
+          '<div class="fleet-preview-label">' + cfg.name + ' <span>(' + cfg.size + ' ô)</span></div>' +
+          '<div style="width:' + (cfg.size * 28) + 'px; height:28px; flex-shrink:0;">' +
+            getShipSVG(cfg.id, state.skinId, 'H', false) +
           '</div>';
-        previewEl.appendChild(row);
+        previewBox.appendChild(row);
+      });
+    }
+
+    function renderCustomizeModalContent() {
+      const avGrid = document.getElementById('avatarSelectorGrid');
+      avGrid.innerHTML = '';
+      AVATARS.forEach(av => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'avatar-option' + (state.avatarId === av.id ? ' selected' : '');
+        btn.innerHTML =
+          '<div class="avatar-option-img">' + getAvatarSVG(av.id) + '</div>' +
+          '<div class="avatar-option-name">' + av.name + '</div>';
+        btn.addEventListener('click', () => {
+          audio.playClick();
+          state.avatarId = av.id;
+          renderCustomizeModalContent();
+        });
+        avGrid.appendChild(btn);
+      });
+
+      const skinGrid = document.getElementById('skinSelectorGrid');
+      skinGrid.innerHTML = '';
+      Object.values(FLEET_SKINS).forEach(skin => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'skin-option' + (state.skinId === skin.id ? ' selected' : '');
+        btn.innerHTML =
+          '<div class="font-tactical" style="font-size:0.9rem; font-weight:800; color:#fff;">' + skin.name + '</div>' +
+          '<div style="font-size:0.74rem; color:var(--text-muted); margin-top:3px;">' + skin.desc + '</div>';
+        btn.addEventListener('click', () => {
+          audio.playClick();
+          state.skinId = skin.id;
+          renderCustomizeModalContent();
+        });
+        skinGrid.appendChild(btn);
+      });
+
+      const previewBox = document.getElementById('modalSkinPreviewBox');
+      previewBox.innerHTML = '';
+      SHIPS_CONFIG.forEach(cfg => {
+        const item = document.createElement('div');
+        item.className = 'skin-preview-item';
+        item.innerHTML =
+          '<span>' + cfg.name + ' (' + cfg.size + ')</span>' +
+          '<div style="width:' + (cfg.size * 22) + 'px; height:24px; flex-shrink:0;">' +
+            getShipSVG(cfg.id, state.skinId, 'H', false) +
+          '</div>';
+        previewBox.appendChild(item);
       });
     }
 
@@ -2411,81 +2534,29 @@
       document.getElementById('modalCustomize').classList.remove('hidden');
     }
 
-    function renderCustomizeModalContent() {
-      const avGrid = document.getElementById('avatarSelectorGrid');
-      avGrid.innerHTML = '';
-      AVATARS.forEach(av => {
-        const btn = document.createElement('button');
-        btn.className = 'avatar-option' + (state.avatarId === av.id ? ' selected' : '');
-        btn.innerHTML =
-          '<div class="avatar-option-img">' + getAvatarSVG(av.id) + '</div>' +
-          '<div class="avatar-option-name">' + av.name + '</div>';
-        btn.addEventListener('click', () => {
-          audio.playClick();
-          state.avatarId = av.id;
-          saveProfile();
-          renderCustomizeModalContent();
-          renderLobbyProfileAndFleet();
-        });
-        avGrid.appendChild(btn);
-      });
-
-      const skGrid = document.getElementById('skinSelectorGrid');
-      skGrid.innerHTML = '';
-      Object.values(FLEET_SKINS).forEach(sk => {
-        const btn = document.createElement('button');
-        btn.className = 'skin-option' + (state.skinId === sk.id ? ' selected' : '');
-        btn.innerHTML =
-          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">' +
-            '<span class="font-tactical" style="font-weight:800; font-size:0.9rem;">' + sk.name + '</span>' +
-            '<span style="width:14px; height:14px; border-radius:50%; background:' + sk.accent + '; box-shadow:0 0 8px ' + sk.glow + '; display:inline-block;"></span>' +
-          '</div>' +
-          '<div style="font-size:0.75rem; color:var(--text-muted);">' + sk.desc + '</div>';
-        btn.addEventListener('click', () => {
-          audio.playClick();
-          state.skinId = sk.id;
-          saveProfile();
-          renderCustomizeModalContent();
-          renderLobbyProfileAndFleet();
-        });
-        skGrid.appendChild(btn);
-      });
-
-      const pvBox = document.getElementById('modalSkinPreviewBox');
-      pvBox.innerHTML = '';
-      SHIPS_CONFIG.forEach(cfg => {
-        const item = document.createElement('div');
-        item.className = 'skin-preview-item';
-        item.innerHTML =
-          '<span style="color:var(--cyan-soft); white-space:nowrap;">' + cfg.name + ' (' + cfg.size + ')</span>' +
-          '<div style="width:' + (cfg.size * 26) + 'px; height:26px; max-width:140px;">' +
-            getShipSVG(cfg.id, state.skinId, 'H', false) +
-          '</div>';
-        pvBox.appendChild(item);
-      });
-    }
-
     /* =====================================================================
-       7. PLACEMENT LOGIC (SMOOTH GHOST PREVIEW & ZERO CELL JITTER)
+       7. SHIP PLACEMENT GEOMETRY & PREVIEW
        ===================================================================== */
-    function computeShipCells(r, c, size, orient) {
+    function computeShipCells(r, c, size, orientation) {
       const cells = [];
       for (let i = 0; i < size; i++) {
-        cells.push({ r: orient === 'V' ? r + i : r, c: orient === 'H' ? c + i : c });
+        cells.push({
+          r: orientation === 'V' ? r + i : r,
+          c: orientation === 'H' ? c + i : c
+        });
       }
       return cells;
     }
 
-    function canPlaceShip(cells, ignoreShipId, fleetList) {
-      const occupied = new Set();
-      (fleetList || state.myShips).forEach(s => {
-        if (s.id !== ignoreShipId) {
-          s.cells.forEach(pt => occupied.add(pt.r + ',' + pt.c));
-        }
-      });
+    function canPlaceShip(cells, ignoreShipId, existingShips) {
       for (const pt of cells) {
         if (pt.r < 0 || pt.r >= BOARD_SIZE || pt.c < 0 || pt.c >= BOARD_SIZE) return false;
-        if (occupied.has(pt.r + ',' + pt.c)) return false;
+      }
+      for (const ship of existingShips) {
+        if (ship.id === ignoreShipId) continue;
+        for (const sPt of ship.cells) {
+          if (cells.some(pt => pt.r === sPt.r && pt.c === sPt.c)) return false;
+        }
       }
       return true;
     }
@@ -2497,12 +2568,12 @@
         let attempts = 0;
         while (!placed && attempts < 300) {
           attempts++;
-          const orient = Math.random() < 0.5 ? 'H' : 'V';
+          const orientation = Math.random() < 0.5 ? 'H' : 'V';
           const r = Math.floor(Math.random() * BOARD_SIZE);
           const c = Math.floor(Math.random() * BOARD_SIZE);
-          const cells = computeShipCells(r, c, cfg.size, orient);
-          if (canPlaceShip(cells, null, fleet)) {
-            fleet.push({ id: cfg.id, name: cfg.name, size: cfg.size, orientation: orient, cells });
+          const cells = computeShipCells(r, c, cfg.size, orientation);
+          if (canPlaceShip(cells, cfg.id, fleet)) {
+            fleet.push({ id: cfg.id, name: cfg.name, size: cfg.size, orientation, cells });
             placed = true;
           }
         }
@@ -2522,8 +2593,7 @@
 
     function updatePlacementPreview(r, c) {
       clearPlacementPreview();
-      if (state.myReady || !state.selectedShipId || !boards.placement) return;
-
+      if (!boards.placement || state.myReady || !state.selectedShipId) return;
       const cfg = SHIPS_CONFIG.find(s => s.id === state.selectedShipId);
       if (!cfg) return;
 
@@ -2537,7 +2607,7 @@
         }
       });
 
-      // Render ghost ship sprite on Layer 2
+      // Render ghost ship preview in Layer 2
       const ghost = document.createElement('div');
       ghost.className = 'ship-sprite ship-ghost' + (valid ? '' : ' ghost-bad');
       positionShipSprite(ghost, r, c, cfg.size, state.orientation);
@@ -2545,22 +2615,38 @@
       boards.placement.shipsLayer.appendChild(ghost);
     }
 
+    function updatePlacementOppBadge() {
+      const el = document.getElementById('placementOpponentText');
+      if (state.mode === 'ai') {
+        el.textContent = 'AI Đô Đốc đã sẵn sàng!';
+      } else if (state.oppReady) {
+        el.textContent = state.oppName + ' đã sẵn sàng!';
+      } else {
+        el.textContent = state.oppName + ' đang xếp tàu...';
+      }
+    }
+
     function startPlacementPhase() {
       state.phase = 'placing';
       state.myShips = [];
-      state.myReady = false;
-      state.oppReady = (state.mode === 'ai');
       state.selectedShipId = SHIPS_CONFIG[0].id;
       state.orientation = 'H';
       state.lastHover = null;
+      state.myReady = false;
+      state.oppReady = (state.mode === 'ai');
+
+      hideOpponentLaser();
+      state.lastSentHover = null;
+
+      document.getElementById('placeMyAvatar').innerHTML = getAvatarSVG(state.avatarId);
+      document.getElementById('placeOppAvatar').innerHTML = getAvatarSVG(state.oppAvatarId);
+      updatePlacementOppBadge();
 
       if (!boards.placement) {
         boards.placement = createBoardInstance(document.getElementById('placementBoardHost'), {
           onHover: (r, c) => {
-            if (!state.lastHover || state.lastHover.r !== r || state.lastHover.c !== c) {
-              state.lastHover = { r, c };
-              updatePlacementPreview(r, c);
-            }
+            state.lastHover = { r, c };
+            updatePlacementPreview(r, c);
           },
           onLeave: () => {
             state.lastHover = null;
@@ -2572,24 +2658,64 @@
       }
 
       clearPlacementPreview();
-      boards.placement.fxLayer.innerHTML = '';
-
-      document.getElementById('placeMyAvatar').innerHTML = getAvatarSVG(state.avatarId);
-      document.getElementById('placeOppAvatar').innerHTML = getAvatarSVG(state.oppAvatarId);
-      updatePlacementOppBadge();
       renderPlacementUI();
       switchView('viewPlacement');
-      audio.playSonar();
     }
 
-    function updatePlacementOppBadge() {
-      const txt = document.getElementById('placementOpponentText');
-      if (state.mode === 'ai') {
-        txt.textContent = 'AI Đô Đốc đã sẵn sàng!';
+    function updateOpponentLaser(r, c, isFiring) {
+      if (!boards.my || !boards.my.laser || !state.liveCrosshair || state.phase !== 'playing') {
+        hideOpponentLaser();
+        return;
+      }
+      if (r < 0 || r >= BOARD_SIZE || c < 0 || c >= BOARD_SIZE) return;
+
+      const changed = !state.oppHover || state.oppHover.r !== r || state.oppHover.c !== c;
+      state.oppHover = { r, c };
+
+      const L = boards.my.laser;
+      L.overlay.classList.add('active');
+      L.scanH.style.transform = 'translateY(' + (r * 100) + '%)';
+      L.scanV.style.transform = 'translateX(' + (c * 100) + '%)';
+      L.reticle.style.transform = 'translate(' + (c * 100) + '%, ' + (r * 100) + '%)';
+      L.badge.textContent = 'LOCK ' + COL_LABELS[c] + (r + 1);
+      L.badge.classList.toggle('flip-left', c >= 7);
+      L.badge.classList.toggle('flip-bottom', r === 0);
+
+      if (isFiring) {
+        L.reticle.classList.remove('firing');
+        void L.reticle.offsetWidth;
+        L.reticle.classList.add('firing');
       } else {
-        txt.textContent = state.oppReady
-          ? (state.oppName + ' đã sẵn sàng! ✓')
-          : (state.oppName + ' đang xếp tàu...');
+        L.reticle.classList.remove('firing');
+        if (changed) audio.playLaserTick();
+      }
+    }
+
+    function hideOpponentLaser() {
+      state.oppHover = null;
+      if (boards.my && boards.my.laser) {
+        boards.my.laser.overlay.classList.remove('active');
+        boards.my.laser.reticle.classList.remove('firing');
+      }
+    }
+
+    function emitHover(r, c) {
+      if (state.mode !== 'online' || state.phase !== 'playing' || !state.myTurn || !state.liveCrosshair) return;
+      if (r < 0 || r >= BOARD_SIZE || c < 0 || c >= BOARD_SIZE) return;
+      if (state.lastSentHover && state.lastSentHover.r === r && state.lastSentHover.c === c) return;
+
+      const now = Date.now();
+      if (now - state.lastHoverSentAt < 55) return;
+      state.lastHoverSentAt = now;
+      state.lastSentHover = { r, c };
+      sendPeerMsg({ type: 'hover', r, c });
+    }
+
+    function emitHoverOut() {
+      if (!state.lastSentHover) return;
+      state.lastSentHover = null;
+      if (state.mode === 'online') {
+        sendPeerMsg({ type: 'hover_out' });
       }
     }
 
@@ -2716,7 +2842,9 @@
       state.myTurn = (state.mode === 'ai') ? true : state.isHost;
 
       if (!boards.my) {
-        boards.my = createBoardInstance(document.getElementById('myBoardHost'), {});
+        boards.my = createBoardInstance(document.getElementById('myBoardHost'), {
+          enableLaserOverlay: true
+        });
       }
       if (!boards.enemy) {
         boards.enemy = createBoardInstance(document.getElementById('enemyBoardHost'), {
@@ -2725,14 +2853,22 @@
             clearEnemyHover();
             if (state.phase === 'playing' && state.myTurn && !state.myShots.some(s => s.r === r && s.c === c)) {
               boards.enemy.cells[r][c].classList.add('enemy-hover');
+              emitHover(r, c);
+            } else if (state.phase === 'playing' && state.myTurn) {
+              emitHover(r, c);
             }
           },
-          onLeave: clearEnemyHover,
+          onLeave: () => {
+            clearEnemyHover();
+            emitHoverOut();
+          },
           onClick: (r, c) => handleEnemyCellClick(r, c)
         });
       }
 
       clearEnemyHover();
+      hideOpponentLaser();
+      state.lastSentHover = null;
       document.getElementById('chatMessages').innerHTML =
         '<div style="color:var(--text-muted); font-style:italic;">Trận chiến đã bắt đầu! Chúc Đô Đốc chiến thắng!</div>';
 
@@ -2762,6 +2898,7 @@
       if (state.myShots.some(s => s.r === r && s.c === c)) return;
 
       clearEnemyHover();
+      emitHoverOut();
       audio.playFire();
       if (state.mode === 'ai') {
         resolveShotOnAI(r, c);
@@ -2772,6 +2909,12 @@
     }
 
     function resolveIncomingShot(r, c) {
+      if (state.liveCrosshair && state.phase === 'playing') {
+        updateOpponentLaser(r, c, true);
+        setTimeout(() => {
+          if (state.myTurn || state.phase !== 'playing') hideOpponentLaser();
+        }, 180);
+      }
       const hitShip = state.myShips.find(s => s.cells.some(pt => pt.r === r && pt.c === c));
       const hit = !!hitShip;
       state.enemyShots.push({ r, c, hit });
@@ -2806,10 +2949,12 @@
       }
 
       if (allMySunk) {
+        hideOpponentLaser();
         finishGame(false);
       } else {
         if (!hit || state.rule === 'alternating') {
           state.myTurn = true;
+          hideOpponentLaser();
         }
         renderCombatUI();
       }
@@ -2997,39 +3142,42 @@
     function scheduleAITurn() {
       if (state.phase !== 'playing' || state.aiBusy) return;
       state.aiBusy = true;
-      setTimeout(() => {
+
+      // 1. Choose final target using Hunt & Target algorithm
+      let target = null;
+      while (state.aiTargetQueue.length > 0 && !target) {
+        const cand = state.aiTargetQueue.shift();
+        const key = cand.r + ',' + cand.c;
+        if (cand.r >= 0 && cand.r < BOARD_SIZE && cand.c >= 0 && cand.c < BOARD_SIZE && !state.aiShotsFired.has(key)) {
+          target = cand;
+        }
+      }
+
+      const unshotPool = [];
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          if (!state.aiShotsFired.has(r + ',' + c)) unshotPool.push({ r, c });
+        }
+      }
+
+      if (!target) {
+        const checkerboard = unshotPool.filter(pt => (pt.r + pt.c) % 2 === 0);
+        const src = checkerboard.length > 0 ? checkerboard : unshotPool;
+        target = src[Math.floor(Math.random() * src.length)];
+      }
+
+      if (!target) {
         state.aiBusy = false;
-        if (state.phase !== 'playing') return;
+        return;
+      }
 
-        let target = null;
-        while (state.aiTargetQueue.length > 0 && !target) {
-          const cand = state.aiTargetQueue.shift();
-          const key = cand.r + ',' + cand.c;
-          if (cand.r >= 0 && cand.r < BOARD_SIZE && cand.c >= 0 && cand.c < BOARD_SIZE && !state.aiShotsFired.has(key)) {
-            target = cand;
-          }
+      const executeAIShot = () => {
+        state.aiBusy = false;
+        if (state.phase !== 'playing') {
+          hideOpponentLaser();
+          return;
         }
 
-        if (!target) {
-          const candidates = [];
-          for (let r = 0; r < BOARD_SIZE; r++) {
-            for (let c = 0; c < BOARD_SIZE; c++) {
-              if (!state.aiShotsFired.has(r + ',' + c) && (r + c) % 2 === 0) {
-                candidates.push({ r, c });
-              }
-            }
-          }
-          if (candidates.length === 0) {
-            for (let r = 0; r < BOARD_SIZE; r++) {
-              for (let c = 0; c < BOARD_SIZE; c++) {
-                if (!state.aiShotsFired.has(r + ',' + c)) candidates.push({ r, c });
-              }
-            }
-          }
-          target = candidates[Math.floor(Math.random() * candidates.length)];
-        }
-
-        if (!target) return;
         state.aiShotsFired.add(target.r + ',' + target.c);
         const hitShip = state.myShips.find(s => s.cells.some(pt => pt.r === target.r && pt.c === target.c));
         const hit = !!hitShip;
@@ -3054,6 +3202,7 @@
           }
 
           if (myStatus.every(s => s.sunk)) {
+            hideOpponentLaser();
             finishGame(false);
             return;
           }
@@ -3067,13 +3216,52 @@
           audio.playMiss();
         }
 
+        hideOpponentLaser();
         state.myTurn = true;
         renderCombatUI();
-      }, 650);
+      };
+
+      // 2. If Live Crosshair is ON, animate AI laser scanning 2-3 cells before locking on
+      if (state.liveCrosshair && unshotPool.length > 1) {
+        const scanSteps = [];
+        const stepCount = Math.min(unshotPool.length - 1, 2 + Math.floor(Math.random() * 2));
+        for (let i = 0; i < stepCount; i++) {
+          const rnd = unshotPool[Math.floor(Math.random() * unshotPool.length)];
+          if (rnd.r !== target.r || rnd.c !== target.c) scanSteps.push(rnd);
+        }
+
+        let idx = 0;
+        const runScan = () => {
+          if (state.phase !== 'playing') {
+            state.aiBusy = false;
+            hideOpponentLaser();
+            return;
+          }
+          if (idx < scanSteps.length) {
+            updateOpponentLaser(scanSteps[idx].r, scanSteps[idx].c, false);
+            idx++;
+            setTimeout(runScan, 190 + Math.floor(Math.random() * 40));
+          } else {
+            updateOpponentLaser(target.r, target.c, false);
+            setTimeout(() => {
+              if (state.phase !== 'playing') {
+                state.aiBusy = false;
+                hideOpponentLaser();
+                return;
+              }
+              updateOpponentLaser(target.r, target.c, true);
+              setTimeout(executeAIShot, 140);
+            }, 220);
+          }
+        };
+        setTimeout(runScan, 160);
+      } else {
+        setTimeout(executeAIShot, 620);
+      }
     }
 
     /* =====================================================================
-       10. PEERJS (WEBRTC) ONLINE REALTIME MULTIPLAYER
+       10. PEERJS (WEBRTC) ONLINE MULTIPLAYER
        ===================================================================== */
     const ICE_CONFIG = {
       iceServers: [
@@ -3085,20 +3273,28 @@
     function generateRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
-      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
       return code;
     }
 
     function destroyPeer() {
-      try { if (state.conn) state.conn.close(); } catch (e) {}
-      try { if (state.peer) state.peer.destroy(); } catch (e) {}
+      try {
+        if (state.conn) state.conn.close();
+      } catch (e) {}
+      try {
+        if (state.peer) state.peer.destroy();
+      } catch (e) {}
       state.conn = null;
       state.peer = null;
     }
 
     function sendPeerMsg(payload) {
       if (state.conn && state.conn.open) {
-        try { state.conn.send(payload); } catch (e) {}
+        try {
+          state.conn.send(payload);
+        } catch (e) {}
       }
     }
 
@@ -3210,6 +3406,14 @@
           case 'SHOT_RESULT':
             handleShotResultFromPeer(msg);
             break;
+          case 'hover':
+            if (state.phase === 'playing' && !state.myTurn && state.liveCrosshair) {
+              updateOpponentLaser(msg.r, msg.c, false);
+            }
+            break;
+          case 'hover_out':
+            hideOpponentLaser();
+            break;
           case 'CHAT':
             appendChatLine(msg.name || state.oppName, msg.text, false, msg.avatarId || state.oppAvatarId);
             audio.playClick();
@@ -3271,16 +3475,37 @@
     }
 
     function backToLobby() {
+      audio.playClick();
+      emitHoverOut();
+      hideOpponentLaser();
       destroyPeer();
       state.phase = 'lobby';
+      state.roomCode = null;
+      state.aiBusy = false;
       document.getElementById('modalGameOver').classList.add('hidden');
-      setNetStatus('Sẵn sàng', false);
+      document.getElementById('modalCustomize').classList.add('hidden');
+      setNetStatus(
+        typeof Peer === 'undefined' ? 'Chế độ Offline (AI)' : 'Sẵn sàng',
+        typeof Peer === 'undefined'
+      );
+      renderLobbyProfileAndFleet();
       switchView('viewLobby');
     }
 
     /* =====================================================================
-       12. EVENT BINDINGS & INIT
+       12. EVENT LISTENERS & BOOTSTRAP
        ===================================================================== */
+    document.getElementById('btnToggleCrosshair').addEventListener('click', () => {
+      state.liveCrosshair = !state.liveCrosshair;
+      document.getElementById('btnToggleCrosshair').textContent =
+        state.liveCrosshair ? '🎯 Tâm Ngắm Live: BẬT' : '🎯 Tâm Ngắm Live: TẮT';
+      if (!state.liveCrosshair) {
+        hideOpponentLaser();
+        emitHoverOut();
+      }
+      audio.playClick();
+    });
+
     document.getElementById('btnToggleSound').addEventListener('click', () => {
       audio.enabled = !audio.enabled;
       document.getElementById('btnToggleSound').textContent = audio.enabled ? '🔊 Âm Thanh: Bật' : '🔇 Âm Thanh: Tắt';
